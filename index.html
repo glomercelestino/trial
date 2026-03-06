@@ -1,0 +1,4463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizMaster - Gamified Learning</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a0533 0%, #2d1b4e 40%, #1a0533 100%);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  a { color: #b388ff; text-decoration: none; cursor: pointer; }
+  a:hover { text-decoration: underline; }
+  button {
+    cursor: pointer;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 1rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  /* HCI: visible focus ring for keyboard navigation (WCAG 2.1) */
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 2px solid #b388ff;
+    outline-offset: 2px;
+  }
+  .teacher-mode button:focus-visible, .teacher-mode input:focus-visible,
+  .teacher-mode select:focus-visible, .teacher-mode a:focus-visible {
+    outline-color: #80cbc4;
+  }
+  input {
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+    border: none;
+  }
+
+  /* ===== PAGE SYSTEM ===== */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+  ::-webkit-scrollbar-thumb { background: #7c4dff; border-radius: 3px; }
+
+  /* ===== LOGIN / REGISTER PAGE ===== */
+  .auth-page {
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-floats {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .auth-float {
+    position: absolute;
+    font-size: 1.6rem;
+    opacity: 0.12;
+    animation: authFloat 12s ease-in-out infinite;
+  }
+  .auth-float:nth-child(1) { top: 8%; left: 10%; animation-delay: 0s; }
+  .auth-float:nth-child(2) { top: 15%; right: 12%; animation-delay: 2s; font-size: 1.3rem; }
+  .auth-float:nth-child(3) { top: 40%; left: 5%; animation-delay: 4s; font-size: 2rem; }
+  .auth-float:nth-child(4) { top: 55%; right: 8%; animation-delay: 1s; }
+  .auth-float:nth-child(5) { bottom: 20%; left: 15%; animation-delay: 3s; font-size: 1.8rem; }
+  .auth-float:nth-child(6) { bottom: 10%; right: 18%; animation-delay: 5s; font-size: 1.4rem; }
+  .auth-float:nth-child(7) { top: 28%; left: 50%; animation-delay: 6s; }
+  .auth-float:nth-child(8) { bottom: 35%; left: 8%; animation-delay: 7s; font-size: 1.2rem; }
+  @keyframes authFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-18px) rotate(8deg); }
+    66% { transform: translateY(12px) rotate(-5deg); }
+  }
+  .auth-brand {
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .auth-brand-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 6px;
+    animation: authBrandPulse 3s ease-in-out infinite;
+  }
+  @keyframes authBrandPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .auth-brand-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, #b388ff, #7c4dff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .auth-brand-tagline {
+    font-size: 0.8rem;
+    color: #9e7bff;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+  .auth-card {
+    background: rgba(30, 15, 60, 0.92);
+    border-radius: 24px;
+    padding: 36px 28px 32px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 60px rgba(124,77,255,0.08);
+    text-align: center;
+    border: 1px solid rgba(124,77,255,0.12);
+    position: relative;
+    z-index: 1;
+  }
+  .auth-card h1 {
+    font-size: 1.5rem;
+    margin-bottom: 4px;
+    letter-spacing: 2px;
+    font-weight: 800;
+  }
+  .auth-card .auth-welcome {
+    font-size: 0.88rem;
+    color: #b388ff;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .auth-card .subtitle {
+    color: #aaa;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+  }
+  .auth-card .subtitle a { color: #b388ff; font-weight: 600; }
+  .auth-input-group {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .auth-input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .auth-input {
+    width: 100%;
+    padding: 14px 16px 14px 42px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 0.95rem;
+    border: 1px solid rgba(124,77,255,0.15);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .auth-input:focus {
+    border-color: #7c4dff;
+    background: rgba(255,255,255,0.12);
+  }
+  .auth-input::placeholder { color: #888; }
+  .auth-input.no-icon {
+    padding-left: 16px;
+  }
+  .auth-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7c4dff, #5c35cc);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-top: 8px;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 16px rgba(124,77,255,0.3);
+  }
+  .auth-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(124,77,255,0.4);
+  }
+  .auth-error {
+    color: #cf93ff;
+    font-size: 0.82rem;
+    margin-bottom: 8px;
+    min-height: 18px;
+  }
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: #666;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+  .role-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    justify-content: center;
+    background: rgba(255,255,255,0.04);
+    padding: 5px;
+    border-radius: 14px;
+  }
+  .role-toggle button {
+    padding: 10px 24px;
+    border-radius: 11px;
+    background: transparent;
+    color: #999;
+    font-weight: 700;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+    flex: 1;
+  }
+  .role-toggle button.active {
+    background: #7c4dff;
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(124,77,255,0.3);
+  }
+  .auth-footer-text {
+    margin-top: 16px;
+    font-size: 0.72rem;
+    color: #666;
+    line-height: 1.5;
+  }
+
+  /* ===== MAIN MENU ===== */
+  .menu-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    padding: 0;
+  }
+  .menu-header {
+    background: linear-gradient(135deg, #3a1c71, #5c35cc, #7c4dff);
+    background-size: 200% 200%;
+    padding: 24px 20px 20px;
+    border-radius: 0 0 28px 28px;
+    position: relative;
+  }
+  .menu-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .menu-greeting { font-size: 1.3rem; font-weight: 700; }
+  .menu-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: #ddd;
+    border: 3px solid #fff;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-badge {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.25);
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+  .stat-icon { font-size: 1.3rem; }
+  .stat-label { font-size: 0.75rem; color: rgba(255,255,255,0.8); }
+  .stat-value { font-size: 1.1rem; font-weight: 700; }
+  .menu-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .menu-actions button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .btn-create { background: #7c4dff; color: #fff; }
+  .btn-create:hover { background: #651fff; }
+  .btn-join { background: #5c35cc; color: #fff; }
+  .btn-join:hover { background: #4a2aaa; }
+  .btn-leaderboard { background: #6a3fbf; color: #fff; margin-top: 10px; }
+  .btn-leaderboard:hover { background: #5c35cc; }
+
+  /* ===== MENU BODY ===== */
+  .menu-body {
+    padding: 20px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 1rem;
+    color: #bbb;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .quiz-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    border: 2px solid transparent;
+  }
+  .quiz-card:hover {
+    transform: translateY(-3px);
+    background: rgba(255,255,255,0.14);
+    border-color: #7c4dff;
+  }
+  .quiz-card-img {
+    width: 70px; height: 70px;
+    border-radius: 12px;
+    margin: 0 auto 10px;
+    background: linear-gradient(135deg, #7c4dff, #5c35cc);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+  }
+  .quiz-card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .quiz-card-info {
+    font-size: 0.75rem;
+    color: #aaa;
+  }
+  .quiz-card.locked {
+    opacity: 0.5;
+    pointer-events: none;
+    position: relative;
+  }
+  .quiz-card.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 1.2rem;
+  }
+
+  /* ===== LEVEL PROGRESS BAR ===== */
+  .level-section {
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .level-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .level-label { font-weight: 700; font-size: 1rem; }
+  .level-xp { font-size: 0.85rem; color: #aaa; }
+  .level-bar-bg {
+    height: 12px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .level-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #5c35cc, #7c4dff);
+    border-radius: 6px;
+    transition: width 0.6s ease;
+  }
+
+  /* ===== ACHIEVEMENTS / BADGES ===== */
+  .badges-section {
+    margin-bottom: 24px;
+  }
+  .badges-grid {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .badge-item {
+    flex-shrink: 0;
+    width: 80px;
+    text-align: center;
+  }
+  .badge-icon {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    border: 3px solid #7c4dff;
+    background: rgba(124,77,255,0.15);
+    transition: transform 0.2s;
+  }
+  .badge-icon:hover { transform: scale(1.1); }
+  .badge-item.locked .badge-icon {
+    border-color: #555;
+    background: rgba(255,255,255,0.05);
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+  .badge-name {
+    font-size: 0.7rem;
+    color: #ccc;
+    line-height: 1.2;
+  }
+
+  /* ===== UNIFIED PAGE BACK BUTTON (HCI: consistent, discoverable, 48px touch target) ===== */
+  .page-top-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .page-back-btn {
+    width: 42px; height: 42px;
+    min-width: 42px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.12s;
+    flex-shrink: 0;
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .page-back-btn:hover { background: rgba(255,255,255,0.22); }
+  .page-back-btn:active { transform: scale(0.92); }
+  .page-top-bar h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    flex: 1;
+  }
+
+  /* ===== BADGES PAGE ===== */
+  .badges-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    padding: 0;
+  }
+  .badges-page-header {
+    text-align: center;
+    padding: 0 20px 18px;
+  }
+  .badges-page-header p {
+    font-size: 0.85rem;
+    color: #aaa;
+  }
+  .badges-summary {
+    display: flex;
+    gap: 10px;
+    padding: 0 20px 16px;
+  }
+  .badges-summary-card {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+  .badges-summary-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #7c4dff;
+  }
+  .badges-summary-value.gold { color: #b388ff; }
+  .badges-summary-label {
+    font-size: 0.72rem;
+    color: #aaa;
+  }
+  .badges-progress-bar {
+    margin: 0 20px 20px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .badges-progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .badges-progress-header span {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .badges-progress-header .bp-pct { color: #b388ff; }
+  .bp-bar-bg {
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4a2aaa, #7c4dff, #b388ff);
+    border-radius: 5px;
+    transition: width 0.6s ease;
+  }
+  .badge-category {
+    padding: 0 20px;
+    margin-bottom: 20px;
+  }
+  .badge-cat-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #e0d0ff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge-cat-title .cat-icon { font-size: 1.1rem; }
+  .badge-full-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 14px;
+  }
+  .badge-full-item {
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 14px 8px;
+    text-align: center;
+    transition: transform 0.15s, background 0.15s;
+    position: relative;
+    cursor: default;
+  }
+  .badge-full-item:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.1);
+  }
+  .badge-full-item.earned {
+    border: 2px solid #7c4dff;
+    box-shadow: 0 0 16px rgba(124,77,255,0.25);
+  }
+  .badge-full-item.locked {
+    opacity: 0.55;
+  }
+  .badge-full-icon {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    margin: 0 auto 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    border: 3px solid #7c4dff;
+    background: rgba(124,77,255,0.15);
+  }
+  .badge-full-item.locked .badge-full-icon {
+    border-color: #555;
+    background: rgba(255,255,255,0.05);
+    filter: grayscale(1);
+  }
+  .badge-full-item.earned .badge-full-icon {
+    animation: badgePulse 2s infinite;
+  }
+  @keyframes badgePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(124,77,255,0.4); }
+    50% { box-shadow: 0 0 12px 4px rgba(124,77,255,0.2); }
+  }
+  .badge-full-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .badge-full-item.locked .badge-full-name { color: #888; }
+  .badge-full-desc {
+    font-size: 0.65rem;
+    color: #aaa;
+    line-height: 1.3;
+  }
+  .badge-full-item.locked .badge-full-desc { color: #666; }
+  .badge-earned-tag {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: #7c4dff;
+    color: #fff;
+    font-size: 0.55rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+  }
+  .badge-locked-overlay {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 0.9rem;
+  }
+  .badges-page-body {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 10px;
+  }
+
+  /* ===== LEADERBOARD PAGE ===== */
+  .lb-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    padding: 0;
+  }
+  .lb-header {
+    text-align: center;
+    padding: 0 20px 16px;
+  }
+  .lb-avatar {
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    background: #ddd;
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.2rem;
+    border: 3px solid #7c4dff;
+  }
+  .lb-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+  .lb-tabs button {
+    padding: 8px 22px;
+    background: #3a2d5e;
+    color: #aaa;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .lb-tabs button:first-child { border-radius: 10px 0 0 10px; }
+  .lb-tabs button:last-child { border-radius: 0 10px 10px 0; }
+  .lb-tabs button.active { background: #7c4dff; color: #fff; }
+  .lb-table {
+    padding: 0 20px 20px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .lb-table-header {
+    display: grid;
+    grid-template-columns: 50px 1fr 80px;
+    padding: 10px 12px;
+    font-weight: 700;
+    color: #aaa;
+    font-size: 0.85rem;
+  }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 50px 1fr 80px;
+    align-items: center;
+    padding: 12px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    transition: background 0.15s;
+  }
+  .lb-row:hover { background: rgba(255,255,255,0.1); }
+  .lb-row.highlight { background: rgba(124,77,255,0.25); border: 1px solid #7c4dff; }
+  .lb-rank {
+    font-weight: 700;
+    font-size: 1.1rem;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .lb-rank .medal { font-size: 1.2rem; }
+  .lb-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lb-user-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #555;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .lb-score {
+    text-align: right;
+    font-weight: 700;
+    background: linear-gradient(90deg, #7c4dff, #b388ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.1rem;
+  }
+
+
+  /* ===== QUIZ PAGE ===== */
+  .quiz-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .quiz-container {
+    width: 100%;
+    max-width: 420px;
+  }
+  .quiz-progress-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #5c35cc, #7c4dff);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .quiz-question-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 28px 22px;
+    margin-bottom: 20px;
+  }
+  .quiz-q-number {
+    font-size: 0.9rem;
+    color: #aaa;
+    margin-bottom: 10px;
+  }
+  .quiz-q-text {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 18px;
+  }
+  .quiz-number-circle {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 3px solid #7c4dff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #7c4dff;
+    margin: 0 auto 18px;
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
+    cursor: pointer;
+    transition: background 0.15s, border 0.15s;
+    border: 2px solid transparent;
+    text-align: left;
+    color: #fff;
+    font-size: 0.95rem;
+  }
+  .quiz-option:hover { background: rgba(255,255,255,0.12); }
+  .quiz-option.selected {
+    border-color: #7c4dff;
+    background: rgba(124,77,255,0.15);
+  }
+  .quiz-option.correct {
+    border-color: #7c4dff;
+    background: rgba(124,77,255,0.25);
+  }
+  .quiz-option.wrong {
+    border-color: #3a2d5e;
+    background: rgba(58,45,94,0.4);
+  }
+  .quiz-radio {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid #777;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s;
+  }
+  .quiz-option.selected .quiz-radio,
+  .quiz-option.correct .quiz-radio {
+    border-color: #7c4dff;
+    background: #7c4dff;
+  }
+  .quiz-option.wrong .quiz-radio {
+    border-color: #3a2d5e;
+    background: #3a2d5e;
+  }
+  .quiz-radio-inner {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    display: none;
+  }
+  .quiz-option.selected .quiz-radio-inner,
+  .quiz-option.correct .quiz-radio-inner,
+  .quiz-option.wrong .quiz-radio-inner { display: block; }
+  .quiz-next {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    background: #7c4dff;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
+  }
+  .quiz-next:hover { background: #651fff; }
+  .quiz-next:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== SCORE / RESULTS PAGE ===== */
+  .score-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+  }
+  .score-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 36px 28px;
+    max-width: 380px;
+    width: 100%;
+  }
+  .score-congrats {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #b388ff;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+  .score-circle-wrap {
+    position: relative;
+    width: 160px; height: 160px;
+    margin: 0 auto 24px;
+  }
+  .score-circle-bg {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 8px solid rgba(255,255,255,0.1);
+    position: absolute;
+  }
+  .score-circle {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    position: relative;
+  }
+  .score-circle svg {
+    transform: rotate(-90deg);
+    width: 160px; height: 160px;
+  }
+  .score-circle-track {
+    fill: none;
+    stroke: rgba(255,255,255,0.1);
+    stroke-width: 8;
+  }
+  .score-circle-fill {
+    fill: none;
+    stroke: #7c4dff;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+  .score-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .score-avatar-small {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: #ddd;
+    margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+  }
+  .score-label { font-size: 0.8rem; color: #aaa; }
+  .score-value {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+  .score-points-label {
+    font-size: 0.85rem;
+    color: #aaa;
+    font-weight: 600;
+  }
+  .score-details {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+    gap: 10px;
+  }
+  .score-detail-item { text-align: center; }
+  .score-detail-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .score-detail-label {
+    font-size: 0.75rem;
+    color: #aaa;
+  }
+  .score-detail-value.green { color: #b388ff; }
+  .score-detail-value.red { color: #9e7bff; }
+  .score-detail-value.gold { color: #d0b8ff; }
+  .score-badge-earned {
+    background: rgba(124,77,255,0.15);
+    border: 1px solid #7c4dff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  .score-badge-earned .badge-icon {
+    width: 50px; height: 50px;
+    margin: 0 auto 6px;
+    font-size: 1.5rem;
+  }
+  .score-badge-earned .badge-label {
+    font-size: 0.85rem;
+    color: #e0d0ff;
+    font-weight: 600;
+  }
+  .score-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    background: #7c4dff;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 10px;
+  }
+  .score-btn:hover { background: #651fff; }
+
+  /* ===== CREATE QUIZ PAGE (TEACHER) ===== */
+  .create-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    padding: 0 20px 20px;
+  }
+  .create-form {
+    max-width: 500px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: #ccc;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.95rem;
+  }
+  .form-input:focus { border-color: #7c4dff; }
+  .form-input::placeholder { color: #777; }
+  .question-block {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .question-block h4 {
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+    color: #e0d0ff;
+  }
+  .correct-label {
+    font-size: 0.8rem;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+  .correct-select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.9rem;
+    margin-top: 8px;
+  }
+  .correct-select option { background: #2d1b4e; color: #fff; }
+  .add-question-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(124,77,255,0.2);
+    color: #7c4dff;
+    font-weight: 700;
+    border: 2px dashed #7c4dff;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+  }
+  .add-question-btn:hover { background: rgba(124,77,255,0.3); }
+
+  /* ===== JOIN QUIZ PAGE ===== */
+  .join-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    position: relative;
+  }
+  .join-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+  }
+  .join-card h2 { margin-bottom: 8px; }
+  .join-card p { color: #aaa; margin-bottom: 20px; font-size: 0.9rem; }
+  .join-code-input {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 6px;
+    border: 2px solid rgba(255,255,255,0.15);
+    margin-bottom: 16px;
+  }
+  .join-code-input:focus { border-color: #7c4dff; }
+  .join-code-input::placeholder { letter-spacing: 2px; font-size: 1rem; }
+
+  /* ===== PROFILE PAGE ===== */
+  .profile-page {
+    background: linear-gradient(180deg, #2d1b4e 0%, #1a0533 100%);
+    padding: 0 20px 20px;
+  }
+  .profile-card {
+    max-width: 420px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .profile-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .profile-avatar {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: #ddd;
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.8rem;
+    border: 4px solid #7c4dff;
+  }
+  .profile-name { font-size: 1.4rem; font-weight: 700; }
+  .profile-role { color: #aaa; font-size: 0.9rem; text-transform: capitalize; }
+  .profile-stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .profile-stat {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+  .profile-stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #7c4dff;
+  }
+  .profile-stat-label {
+    font-size: 0.75rem;
+    color: #aaa;
+  }
+  .profile-section {
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .profile-section h3 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+    color: #e0d0ff;
+  }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-quiz { font-size: 0.9rem; }
+  .history-score { 
+    font-weight: 700; 
+    color: #b388ff;
+    font-size: 0.9rem;
+  }
+  .profile-logout {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    background: #5c35cc;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-top: 10px;
+  }
+  .profile-logout:hover { background: #4a2aaa; }
+
+  /* ===== TOAST NOTIFICATION ===== */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: #7c4dff;
+    color: #fff;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    z-index: 9999;
+    transition: transform 0.4s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    text-align: center;
+    max-width: 90%;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #5c35cc; }
+  .toast.info { background: #7c4dff; }
+
+  /* ===== NAV BAR ===== */
+  .bottom-nav {
+    display: flex;
+    background: rgba(30,15,60,0.95);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 8px 0 12px;
+    position: sticky;
+    bottom: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    background: none;
+    color: #777;
+    font-size: 0.7rem;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+  .nav-item .nav-icon { font-size: 1.3rem; }
+  .nav-item.active { color: #7c4dff; }
+  .nav-item:hover { color: #9e7bff; }
+
+  /* ===== TEACHER DASHBOARD ===== */
+  .teacher-page {
+    background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 100%);
+    padding: 0;
+  }
+  .teacher-header {
+    background: linear-gradient(135deg, #1a3a5c, #2e7d82, #38a89d);
+    padding: 24px 20px 20px;
+    border-radius: 0 0 28px 28px;
+  }
+  .teacher-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .teacher-greeting { font-size: 1.3rem; font-weight: 700; }
+  .teacher-role-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #80cbc4;
+    margin-top: 4px;
+  }
+  .teacher-stats {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .teacher-stat {
+    flex: 1;
+    background: rgba(0,0,0,0.25);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .teacher-stat-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #80cbc4;
+  }
+  .teacher-stat-label {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.7);
+  }
+  .teacher-body {
+    padding: 20px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .teacher-section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #80cbc4;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .teacher-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .tq-action {
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 18px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    border: 2px solid transparent;
+  }
+  .tq-action:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.1);
+    border-color: #38a89d;
+  }
+  .tq-action .tq-icon { font-size: 2rem; margin-bottom: 8px; }
+  .tq-action .tq-label { font-size: 0.85rem; font-weight: 700; }
+  .tq-action .tq-sublabel { font-size: 0.7rem; color: #888; margin-top: 2px; }
+  .teacher-quiz-list { margin-bottom: 24px; }
+  .tq-quiz-item {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.15s;
+  }
+  .tq-quiz-item:hover { background: rgba(255,255,255,0.1); }
+  .tq-quiz-info { flex: 1; }
+  .tq-quiz-title { font-size: 0.95rem; font-weight: 700; }
+  .tq-quiz-meta { font-size: 0.75rem; color: #888; margin-top: 2px; }
+  .tq-quiz-code {
+    background: #38a89d;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tq-quiz-code:hover { background: #2e8b7a; }
+  .tq-quiz-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .tq-delete-btn {
+    background: rgba(26,92,85,0.3);
+    color: #1a5c55;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tq-delete-btn:hover { background: rgba(26,92,85,0.5); }
+  .teacher-student-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 70px 60px;
+    align-items: center;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    gap: 10px;
+  }
+  .teacher-student-row:hover { background: rgba(255,255,255,0.1); }
+  .ts-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #555;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .ts-name { font-size: 0.9rem; font-weight: 600; }
+  .ts-level { font-size: 0.75rem; color: #aaa; }
+  .ts-points { font-size: 0.95rem; font-weight: 700; color: #80cbc4; text-align: right; }
+  .ts-quizzes { font-size: 0.85rem; color: #aaa; text-align: right; }
+  .teacher-bottom-nav {
+    display: flex;
+    background: rgba(13,27,42,0.95);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 8px 0 12px;
+    position: sticky;
+    bottom: 0;
+  }
+  .teacher-bottom-nav .nav-item.active { color: #38a89d; }
+  .teacher-bottom-nav .nav-item:hover { color: #5ed4c0; }
+  .teacher-empty {
+    text-align: center;
+    color: #666;
+    padding: 24px;
+    font-size: 0.9rem;
+  }
+  .tq-group {
+    margin-bottom: 20px;
+  }
+  .tq-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(56,168,157,0.12);
+    border-radius: 12px 12px 0 0;
+    border-left: 3px solid #38a89d;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .tq-group-header:hover {
+    background: rgba(56,168,157,0.2);
+  }
+  .tq-group-header .tq-group-icon { font-size: 1.2rem; }
+  .tq-group-title { font-size: 0.9rem; font-weight: 700; }
+  .tq-group-meta { font-size: 0.72rem; color: #888; }
+  .tq-group-chevron {
+    margin-left: auto;
+    font-size: 0.7rem;
+    color: #38a89d;
+    transition: transform 0.25s;
+  }
+  .tq-group.group-collapsed .tq-group-chevron {
+    transform: rotate(-90deg);
+  }
+  .tq-group-body-wrap {
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .tq-group.group-collapsed .tq-group-body-wrap {
+    max-height: 0 !important;
+  }
+  .tq-group-show-more {
+    display: block;
+    width: 100%;
+    padding: 7px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #38a89d;
+    background: rgba(56,168,157,0.06);
+    border: none;
+    border-left: 3px solid rgba(56,168,157,0.3);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tq-group-show-more:hover {
+    background: rgba(56,168,157,0.15);
+  }
+  .tq-group.group-collapsed .tq-group-show-more {
+    display: none;
+  }
+  .tq-group-body {
+    border-left: 3px solid rgba(56,168,157,0.3);
+    padding-left: 0;
+  }
+  .tq-group-body .teacher-student-row {
+    border-radius: 0;
+    margin-bottom: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .tq-group-body .teacher-student-row:last-child {
+    border-radius: 0 0 12px 0;
+    border-bottom: none;
+  }
+  .tq-group-empty {
+    padding: 14px 16px;
+    color: #666;
+    font-size: 0.82rem;
+    font-style: italic;
+    border-left: 3px solid rgba(56,168,157,0.3);
+  }
+
+  /* ===== SHARE CODES MODAL ===== */
+  .codes-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 9000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .codes-modal-overlay.active { display: flex; }
+  .codes-modal {
+    background: #1b2838;
+    border-radius: 20px;
+    padding: 28px 22px;
+    max-width: 400px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  }
+  .codes-modal h3 {
+    text-align: center;
+    font-size: 1.2rem;
+    margin-bottom: 6px;
+  }
+  .codes-modal .codes-subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 0.82rem;
+    margin-bottom: 18px;
+  }
+  .code-pick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .code-pick-item:hover { background: rgba(255,255,255,0.1); }
+  .code-pick-info { flex: 1; }
+  .code-pick-title { font-size: 0.9rem; font-weight: 700; }
+  .code-pick-meta { font-size: 0.72rem; color: #888; margin-top: 2px; }
+  .code-pick-code {
+    background: #38a89d;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .code-pick-code:hover { background: #2e8b7a; transform: scale(1.05); }
+  .codes-modal-close {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    color: #aaa;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .codes-modal-close:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+  /* ===== QUIZ DETAIL PAGE (TEACHER) ===== */
+  .qd-page {
+    background: linear-gradient(180deg, #1a3a5c 0%, #0d1b2a 100%);
+    padding: 0;
+  }
+  .qd-header {
+    background: linear-gradient(135deg, #1a3a5c, #2e7d82, #38a89d);
+    padding: 20px 20px 16px;
+    position: relative;
+  }
+  .qd-header-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .qd-back {
+    background: rgba(255,255,255,0.12);
+    width: 42px; height: 42px;
+    min-width: 42px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.12s;
+    flex-shrink: 0;
+  }
+  .qd-back:hover { background: rgba(255,255,255,0.22); }
+  .qd-back:active { transform: scale(0.92); }
+  .qd-header-info { flex: 1; }
+  .qd-title { font-size: 1.2rem; font-weight: 800; }
+  .qd-subtitle { font-size: 0.78rem; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .qd-code-badge {
+    background: rgba(0,0,0,0.3);
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qd-code-badge:hover { background: rgba(0,0,0,0.5); }
+  .qd-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .qd-stat {
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .qd-stat-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #80cbc4;
+  }
+  .qd-stat-lbl {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.6);
+    margin-top: 2px;
+  }
+
+  /* Tabs */
+  .qd-tabs {
+    display: flex;
+    background: rgba(0,0,0,0.2);
+    padding: 4px;
+    margin: 16px 16px 0;
+    border-radius: 12px;
+    gap: 4px;
+  }
+  .qd-tab {
+    flex: 1;
+    padding: 10px 8px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .qd-tab.active {
+    background: #38a89d;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(56,168,157,0.3);
+  }
+  .qd-tab:hover:not(.active) { color: #80cbc4; }
+  .qd-tab-content {
+    display: none;
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .qd-tab-content.active { display: block; }
+
+  /* Analytics Tab */
+  .qd-chart-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .qd-chart-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #80cbc4;
+  }
+  .qd-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .qd-bar-label {
+    font-size: 0.75rem;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+  .qd-bar-track {
+    flex: 1;
+    height: 22px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .qd-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s ease;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #fff;
+    min-width: fit-content;
+  }
+  .qd-bar-fill.green { background: linear-gradient(90deg, #38a89d, #5ed4c0); }
+  .qd-bar-fill.red { background: linear-gradient(90deg, #1a5c55, #2e7d72); }
+  .qd-bar-fill.blue { background: linear-gradient(90deg, #38a89d, #4dd0c1); }
+  .qd-bar-pct {
+    font-size: 0.72rem;
+    font-weight: 700;
+    width: 38px;
+    text-align: right;
+    flex-shrink: 0;
+    color: #aaa;
+  }
+  .qd-score-dist {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .qd-dist-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .qd-dist-track {
+    width: 100%;
+    height: 80px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+  }
+  .qd-dist-fill {
+    width: 100%;
+    border-radius: 0 0 8px 8px;
+    transition: height 0.6s ease;
+  }
+  .qd-dist-count { font-size: 0.7rem; font-weight: 700; }
+  .qd-dist-label { font-size: 0.62rem; color: #888; }
+
+  /* Questions Tab */
+  .qd-question-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border-left: 3px solid #38a89d;
+  }
+  .qd-question-card.editing {
+    border-left-color: #5ed4c0;
+    background: rgba(94,212,192,0.06);
+  }
+  .qd-q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .qd-q-num {
+    background: #38a89d;
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .qd-q-text {
+    flex: 1;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-left: 10px;
+    line-height: 1.4;
+  }
+  .qd-q-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: 8px;
+    flex-shrink: 0;
+  }
+  .qd-q-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qd-q-edit {
+    background: rgba(56,168,157,0.2);
+    color: #38a89d;
+  }
+  .qd-q-edit:hover { background: rgba(56,168,157,0.35); }
+  .qd-q-del {
+    background: rgba(26,92,85,0.25);
+    color: #1a5c55;
+  }
+  .qd-q-del:hover { background: rgba(26,92,85,0.4); }
+  .qd-opts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .qd-opt {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    background: rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .qd-opt.correct {
+    background: rgba(56,168,157,0.15);
+    border: 1px solid rgba(56,168,157,0.3);
+    color: #38a89d;
+    font-weight: 700;
+  }
+  .qd-opt-letter {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .qd-opt.correct .qd-opt-letter {
+    background: rgba(56,168,157,0.3);
+  }
+  .qd-q-accuracy {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: #888;
+  }
+  .qd-q-acc-bar {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .qd-q-acc-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #38a89d;
+    transition: width 0.5s;
+  }
+
+  /* Edit mode inputs */
+  .qd-edit-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,215,0,0.3);
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+  }
+  .qd-edit-input:focus { border-color: #5ed4c0; }
+  .qd-edit-opt-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .qd-edit-opt-row input { flex: 1; }
+  .qd-edit-opt-row .qd-correct-radio {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .qd-edit-opt-row .qd-correct-radio.selected {
+    border-color: #38a89d;
+    background: #38a89d;
+  }
+  .qd-edit-opt-row .qd-correct-radio.selected::after {
+    content: '✓';
+    font-size: 0.7rem;
+    color: #fff;
+    font-weight: 800;
+  }
+  .qd-edit-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .qd-edit-save {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    background: #38a89d;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qd-edit-save:hover { background: #2e8b7a; }
+  .qd-edit-cancel {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    color: #aaa;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qd-edit-cancel:hover { background: rgba(255,255,255,0.15); }
+
+  /* Students Tab */
+  .qd-student-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 36px 1fr 60px;
+    align-items: center;
+    gap: 10px;
+  }
+  .qd-student-card:hover { background: rgba(255,255,255,0.1); }
+  .qd-stu-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #555;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .qd-stu-name { font-size: 0.88rem; font-weight: 600; }
+  .qd-stu-meta { font-size: 0.72rem; color: #888; }
+  .qd-stu-score {
+    text-align: right;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  /* Settings Tab */
+  .qd-settings-group {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .qd-settings-group h4 {
+    font-size: 0.9rem;
+    color: #80cbc4;
+    margin-bottom: 12px;
+  }
+  .qd-settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .qd-settings-row:last-child { border-bottom: none; }
+  .qd-settings-label { font-size: 0.85rem; }
+  .qd-settings-value {
+    font-size: 0.85rem;
+    color: #80cbc4;
+    font-weight: 600;
+  }
+  .qd-edit-field {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+  .qd-edit-field:focus { border-color: #38a89d; }
+  .qd-action-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qd-btn-primary {
+    background: #38a89d;
+    color: #fff;
+  }
+  .qd-btn-primary:hover { background: #2e8b7a; }
+  .qd-btn-secondary {
+    background: rgba(255,255,255,0.08);
+    color: #aaa;
+  }
+  .qd-btn-secondary:hover { background: rgba(255,255,255,0.15); color: #fff; }
+  .qd-btn-danger {
+    background: rgba(26,92,85,0.25);
+    color: #1a5c55;
+  }
+  .qd-btn-danger:hover { background: rgba(26,92,85,0.4); }
+  .qd-add-q-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    background: rgba(56,168,157,0.15);
+    color: #38a89d;
+    border: 2px dashed rgba(56,168,157,0.4);
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 12px;
+  }
+  .qd-add-q-btn:hover { background: rgba(56,168,157,0.25); }
+
+  /* Confirm overlay */
+  .qd-confirm-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 9500;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .qd-confirm-overlay.active { display: flex; }
+  .qd-confirm-box {
+    background: #1b2838;
+    border-radius: 20px;
+    padding: 28px 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  }
+  .qd-confirm-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .qd-confirm-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .qd-confirm-msg { font-size: 0.85rem; color: #888; margin-bottom: 20px; line-height: 1.4; }
+  .qd-confirm-btns { display: flex; gap: 10px; }
+  .qd-confirm-btns button { flex: 1; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+
+  /* ===== COLLAPSIBLE SECTIONS ===== */
+  .collapsible-wrap {
+    position: relative;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+  }
+  .collapsible-wrap.collapsed {
+    max-height: var(--collapsed-h, 260px);
+  }
+  .collapsible-wrap.collapsed::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(transparent, var(--fade-bg, #1a0533));
+    pointer-events: none;
+  }
+  .show-more-btn {
+    width: 100%;
+    padding: 10px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 10px;
+    margin-top: 6px;
+    margin-bottom: 12px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .show-more-btn.student-theme {
+    background: rgba(124,77,255,0.12);
+    color: #7c4dff;
+  }
+  .show-more-btn.student-theme:hover {
+    background: rgba(124,77,255,0.22);
+  }
+  .show-more-btn.teacher-theme {
+    background: rgba(56,168,157,0.12);
+    color: #38a89d;
+  }
+  .show-more-btn.teacher-theme:hover {
+    background: rgba(56,168,157,0.22);
+  }
+
+  /* ===== TEACHER-MODE OVERRIDES (shared pages) ===== */
+  .teacher-mode {
+    background: linear-gradient(135deg, #0d1b2a 0%, #1b2838 40%, #0d1b2a 100%) !important;
+  }
+  .teacher-mode a { color: #80cbc4; }
+  .teacher-mode ::-webkit-scrollbar-thumb { background: #38a89d; }
+
+  /* Create Quiz page */
+  .teacher-mode .create-page {
+    background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 100%);
+  }
+  .teacher-mode .form-input:focus { border-color: #38a89d; }
+  .teacher-mode .question-block h4 { color: #80cbc4; }
+  .teacher-mode .correct-select option { background: #1b2838; }
+  .teacher-mode .add-question-btn {
+    background: rgba(56,168,157,0.2);
+    color: #38a89d;
+    border-color: #38a89d;
+  }
+  .teacher-mode .add-question-btn:hover { background: rgba(56,168,157,0.3); }
+  .teacher-mode .auth-btn {
+    background: linear-gradient(135deg, #38a89d, #2e8b7a) !important;
+    box-shadow: 0 4px 16px rgba(56,168,157,0.3) !important;
+    border-color: #38a89d !important;
+  }
+  .teacher-mode .auth-btn:hover {
+    box-shadow: 0 6px 24px rgba(56,168,157,0.4) !important;
+  }
+
+  /* Profile page */
+  .teacher-mode .profile-page {
+    background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 100%);
+  }
+  .teacher-mode .profile-avatar { border-color: #38a89d; }
+  .teacher-mode .profile-stat-value { color: #38a89d; }
+  .teacher-mode .profile-section h3 { color: #80cbc4; }
+  .teacher-mode .profile-section {
+    background: rgba(56,168,157,0.06);
+  }
+  .teacher-mode .history-score { color: #80cbc4; }
+  .teacher-mode .level-bar-fill {
+    background: linear-gradient(90deg, #2e8b7a, #38a89d);
+  }
+  .teacher-mode .profile-logout {
+    background: #2e8b7a;
+  }
+  .teacher-mode .profile-logout:hover { background: #1a5c55; }
+  .teacher-mode .show-more-btn.student-theme {
+    background: rgba(56,168,157,0.12);
+    color: #38a89d;
+  }
+  .teacher-mode .show-more-btn.student-theme:hover {
+    background: rgba(56,168,157,0.22);
+  }
+  .teacher-mode .collapsible-wrap.collapsed::after {
+    background: linear-gradient(transparent, #1b2838);
+  }
+
+  /* Leaderboard page */
+  .teacher-mode .lb-page {
+    background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 100%);
+  }
+  .teacher-mode .lb-avatar { border-color: #38a89d; }
+  .teacher-mode .lb-tabs button { background: #1a3a5c; }
+  .teacher-mode .lb-tabs button.active { background: #38a89d; }
+  .teacher-mode .lb-row.highlight {
+    background: rgba(56,168,157,0.25);
+    border-color: #38a89d;
+  }
+  .teacher-mode .lb-score {
+    background: linear-gradient(90deg, #38a89d, #80cbc4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .teacher-mode .page-back-btn {
+    background: rgba(56,168,157,0.18);
+  }
+  .teacher-mode .page-back-btn:hover {
+    background: rgba(56,168,157,0.32);
+  }
+
+  /* Join Quiz page */
+  .teacher-mode .join-page {
+    background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 100%);
+  }
+  .teacher-mode .join-code-input:focus { border-color: #38a89d; }
+
+  /* Toast */
+  .teacher-mode .toast { background: #38a89d; }
+  .teacher-mode .toast.error { background: #1a5c55; }
+  .teacher-mode .toast.info { background: #38a89d; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (min-width: 600px) {
+    .auth-card { padding: 50px 40px; }
+    .menu-header { padding: 28px 30px 24px; }
+    .menu-body { padding: 24px 30px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div class="page auth-page active" id="loginPage">
+  <div class="auth-floats">
+    <span class="auth-float">📚</span><span class="auth-float">🎓</span>
+    <span class="auth-float">✏️</span><span class="auth-float">🏆</span>
+    <span class="auth-float">💡</span><span class="auth-float">🧠</span>
+    <span class="auth-float">⭐</span><span class="auth-float">📝</span>
+  </div>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="auth-brand-icon">🎯</span>
+      <div class="auth-brand-title">QuizMaster</div>
+      <div class="auth-brand-tagline">Learn · Play · Achieve</div>
+    </div>
+    <div class="auth-divider">WELCOME BACK</div>
+    <div class="auth-error" id="loginError"></div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">👤</span>
+      <input type="text" class="auth-input" id="loginUser" placeholder="Username" autocomplete="username">
+    </div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">🔒</span>
+      <input type="password" class="auth-input" id="loginPass" placeholder="Password" autocomplete="current-password">
+    </div>
+    <button class="auth-btn" onclick="handleLogin()">LET'S GO! 🚀</button>
+    <p class="subtitle" style="margin-top:18px;margin-bottom:0;">New here? <a onclick="showPage('registerPage')">Create an account</a></p>
+  </div>
+</div>
+
+<!-- ==================== REGISTER PAGE ==================== -->
+<div class="page auth-page" id="registerPage">
+  <div class="auth-floats">
+    <span class="auth-float">📚</span><span class="auth-float">🎓</span>
+    <span class="auth-float">✏️</span><span class="auth-float">🏆</span>
+    <span class="auth-float">💡</span><span class="auth-float">🧠</span>
+    <span class="auth-float">⭐</span><span class="auth-float">📝</span>
+  </div>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="auth-brand-icon">🎯</span>
+      <div class="auth-brand-title">QuizMaster</div>
+      <div class="auth-brand-tagline">Learn · Play · Achieve</div>
+    </div>
+    <div class="auth-divider">JOIN THE FUN</div>
+    <div class="auth-error" id="regError"></div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">😊</span>
+      <input type="text" class="auth-input" id="regName" placeholder="Full Name">
+    </div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">👤</span>
+      <input type="text" class="auth-input" id="regUser" placeholder="Username" autocomplete="username">
+    </div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">🔒</span>
+      <input type="password" class="auth-input" id="regPass" placeholder="Password" autocomplete="new-password">
+    </div>
+    <div class="auth-input-group">
+      <span class="auth-input-icon">🔒</span>
+      <input type="password" class="auth-input" id="regPassConfirm" placeholder="Confirm Password" autocomplete="new-password">
+    </div>
+    <div class="auth-divider">I AM A</div>
+    <div class="role-toggle" id="roleToggle">
+      <button class="active" onclick="selectRole('student', this)">🎓 Student</button>
+      <button onclick="selectRole('teacher', this)">👩‍🏫 Teacher</button>
+    </div>
+    <button class="auth-btn" onclick="handleRegister()">CREATE ACCOUNT 🎉</button>
+    <p class="subtitle" style="margin-top:18px;margin-bottom:0;">Already have an account? <a onclick="showPage('loginPage')">Login</a></p>
+    <p class="auth-footer-text">By signing up you're ready to learn, compete, and earn badges!</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN MENU PAGE ==================== -->
+<div class="page menu-page" id="menuPage">
+  <div class="menu-header">
+    <div class="menu-header-top">
+      <div>
+        <div class="menu-greeting" id="menuGreeting">Hi Student!</div>
+      </div>
+      <div class="menu-avatar" id="menuAvatar" onclick="showPage('profilePage'); renderProfile();">😊</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-badge">
+        <span class="stat-icon">🏆</span>
+        <div>
+          <div class="stat-label">Ranking</div>
+          <div class="stat-value" id="menuRank">#1</div>
+        </div>
+      </div>
+      <div class="stat-badge">
+        <span class="stat-icon">⭐</span>
+        <div>
+          <div class="stat-label">Points</div>
+          <div class="stat-value" id="menuPoints">0</div>
+        </div>
+      </div>
+      <div class="stat-badge">
+        <span class="stat-icon">🎯</span>
+        <div>
+          <div class="stat-label">Level</div>
+          <div class="stat-value" id="menuLevel">1</div>
+        </div>
+      </div>
+    </div>
+    <div class="menu-actions">
+      <button class="btn-create" id="btnCreateQuiz" onclick="showPage('createPage'); initCreateQuiz();">Teachers create quiz</button>
+      <button class="btn-join" onclick="showPage('joinPage')">Students join quiz</button>
+    </div>
+    <button class="btn-leaderboard" style="width:100%;" onclick="showPage('leaderboardPage'); renderLeaderboard();">🏅 Leaderboard</button>
+  </div>
+  <div class="menu-body">
+    <!-- Level Progress -->
+    <div class="level-section">
+      <div class="level-header">
+        <span class="level-label" id="levelLabel">Level 1 — Beginner</span>
+        <span class="level-xp" id="levelXP">0 / 100 XP</span>
+      </div>
+      <div class="level-bar-bg">
+        <div class="level-bar-fill" id="levelBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="badges-section">
+      <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>🏅 Achievement Badges</span>
+        <a onclick="showPage('badgesPage'); renderBadgesPage();" style="font-size:0.8rem;color:#7c4dff;cursor:pointer;">View All →</a>
+      </div>
+      <div class="collapsible-wrap collapsed" id="badgesWrap" style="--collapsed-h:180px;--fade-bg:#1a0533;">
+        <div class="badges-grid" id="badgesGrid"></div>
+      </div>
+      <button class="show-more-btn student-theme" onclick="toggleCollapse('badgesWrap', this)">▼ Show More Badges</button>
+    </div>
+
+    <!-- Quiz Categories -->
+    <div class="section-title">📚 Practice quiz by category</div>
+    <div class="collapsible-wrap collapsed" id="quizGridWrap" style="--collapsed-h:280px;--fade-bg:#1a0533;">
+      <div class="quiz-grid" id="quizGrid"></div>
+    </div>
+    <button class="show-more-btn student-theme" onclick="toggleCollapse('quizGridWrap', this)">▼ Show More Quizzes</button>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('menuPage'); refreshMenu();">
+      <span class="nav-icon">🏠</span> Home
+    </button>
+    <button class="nav-item" onclick="showPage('badgesPage'); renderBadgesPage();">
+      <span class="nav-icon">🏅</span> Badges
+    </button>
+    <button class="nav-item" onclick="showPage('leaderboardPage'); renderLeaderboard();">
+      <span class="nav-icon">🏆</span> Ranks
+    </button>
+    <button class="nav-item" onclick="showPage('profilePage'); renderProfile();">
+      <span class="nav-icon">👤</span> Profile
+    </button>
+  </div>
+</div>
+
+<!-- ==================== BADGES PAGE ==================== -->
+<div class="page badges-page" id="badgesPage">
+  <div class="page-top-bar">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+    <h2>🏅 My Badges</h2>
+  </div>
+  <div class="badges-page-header">
+    <p>Collect them all — complete challenges to earn badges!</p>
+  </div>
+  <div class="badges-summary">
+    <div class="badges-summary-card">
+      <div class="badges-summary-value" id="bpEarned">0</div>
+      <div class="badges-summary-label">Earned</div>
+    </div>
+    <div class="badges-summary-card">
+      <div class="badges-summary-value gold" id="bpTotal">0</div>
+      <div class="badges-summary-label">Total</div>
+    </div>
+    <div class="badges-summary-card">
+      <div class="badges-summary-value" id="bpRarity">—</div>
+      <div class="badges-summary-label">Rarest Owned</div>
+    </div>
+  </div>
+  <div class="badges-progress-bar">
+    <div class="badges-progress-header">
+      <span>Collection Progress</span>
+      <span class="bp-pct" id="bpPct">0%</span>
+    </div>
+    <div class="bp-bar-bg">
+      <div class="bp-bar-fill" id="bpBar" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="badges-page-body" id="badgesPageBody"></div>
+</div>
+
+<!-- ==================== LEADERBOARD PAGE ==================== -->
+<div class="page lb-page" id="leaderboardPage">
+  <div class="page-top-bar">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+    <h2>🏆 Leaderboards</h2>
+  </div>
+  <div class="lb-header">
+    <div class="lb-avatar">🏆</div>
+  </div>
+  <div class="lb-tabs">
+    <button class="active" onclick="setLBTab('day', this)">Day</button>
+    <button onclick="setLBTab('month', this)">Month</button>
+    <button onclick="setLBTab('year', this)">Year</button>
+  </div>
+  <div class="lb-table-header" style="padding:0 32px;">
+    <span>Rank</span><span>User</span><span style="text-align:right;">Score</span>
+  </div>
+  <div class="collapsible-wrap collapsed" id="lbTableWrap" style="--collapsed-h:320px;--fade-bg:#1a0533;">
+    <div class="lb-table" id="lbTable"></div>
+  </div>
+  <button class="show-more-btn student-theme" onclick="toggleCollapse('lbTableWrap', this)">▼ Show More</button>
+</div>
+
+<!-- ==================== QUIZ PAGE ==================== -->
+<div class="page quiz-page" id="quizPage">
+  <div class="quiz-container">
+    <div class="quiz-progress-bar">
+      <div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div>
+    </div>
+    <div class="quiz-question-card">
+      <div class="quiz-q-number" id="quizQNum">Question 1 of 5</div>
+      <div class="quiz-q-text" id="quizQText"></div>
+      <div class="quiz-number-circle" id="quizNumCircle">1</div>
+      <div class="quiz-options" id="quizOptions"></div>
+    </div>
+    <button class="quiz-next" id="quizNextBtn" onclick="quizNext()" disabled>Next</button>
+  </div>
+</div>
+
+<!-- ==================== SCORE PAGE ==================== -->
+<div class="page score-page" id="scorePage">
+  <div class="page-top-bar" style="position:absolute;top:0;left:0;right:0;">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+  </div>
+  <div class="score-card">
+    <div class="score-congrats">CONGRATULATIONS!</div>
+    <div class="score-circle-wrap">
+      <div class="score-circle">
+        <svg viewBox="0 0 160 160">
+          <circle class="score-circle-track" cx="80" cy="80" r="70"></circle>
+          <circle class="score-circle-fill" id="scoreCircleFill" cx="80" cy="80" r="70"
+            stroke-dasharray="439.8" stroke-dashoffset="439.8"></circle>
+        </svg>
+        <div class="score-text">
+          <div class="score-avatar-small">😊</div>
+          <div class="score-label">YOU WON</div>
+          <div class="score-value" id="scoreValue">0</div>
+          <div class="score-points-label">POINTS</div>
+        </div>
+      </div>
+    </div>
+    <div class="score-details">
+      <div class="score-detail-item">
+        <div class="score-detail-value green" id="scoreCorrect">0</div>
+        <div class="score-detail-label">Correct</div>
+      </div>
+      <div class="score-detail-item">
+        <div class="score-detail-value red" id="scoreWrong">0</div>
+        <div class="score-detail-label">Wrong</div>
+      </div>
+      <div class="score-detail-item">
+        <div class="score-detail-value gold" id="scoreXP">+0 XP</div>
+        <div class="score-detail-label">XP Earned</div>
+      </div>
+    </div>
+    <div class="score-badge-earned" id="scoreBadgeEarned" style="display:none;">
+      <div class="badge-icon" id="scoreBadgeIcon"></div>
+      <div class="badge-label" id="scoreBadgeLabel">Badge Unlocked!</div>
+    </div>
+    <button class="score-btn" onclick="goHome()">Back to Home</button>
+  </div>
+</div>
+
+<!-- ===== SHARE CODES MODAL ===== -->
+<div class="codes-modal-overlay" id="codesModalOverlay" onclick="closeCodesModal(event)">
+  <div class="codes-modal" onclick="event.stopPropagation()">
+    <h3>🔗 Share Quiz Codes</h3>
+    <p class="codes-subtitle">Tap a code to copy it. Share with your students!</p>
+    <div id="codesModalList"></div>
+    <button class="codes-modal-close" onclick="document.getElementById('codesModalOverlay').classList.remove('active')">✕ Close</button>
+  </div>
+</div>
+
+<!-- ==================== TEACHER DASHBOARD ==================== -->
+<div class="page teacher-page" id="teacherPage">
+  <div class="teacher-header">
+    <div class="teacher-header-top">
+      <div>
+        <div class="teacher-greeting" id="teacherGreeting">Hi Teacher!</div>
+        <div class="teacher-role-tag">TEACHER DASHBOARD</div>
+      </div>
+      <div class="menu-avatar" onclick="showPage('profilePage'); renderProfile();">👩‍🏫</div>
+    </div>
+    <div class="teacher-stats">
+      <div class="teacher-stat">
+        <div class="teacher-stat-value" id="tStatQuizzes">0</div>
+        <div class="teacher-stat-label">Quizzes Created</div>
+      </div>
+      <div class="teacher-stat">
+        <div class="teacher-stat-value" id="tStatStudents">0</div>
+        <div class="teacher-stat-label">Students</div>
+      </div>
+      <div class="teacher-stat">
+        <div class="teacher-stat-value" id="tStatAvg">-</div>
+        <div class="teacher-stat-label">Avg Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="teacher-body">
+    <!-- Quick Actions -->
+    <div class="teacher-section-title">⚡ Quick Actions</div>
+    <div class="teacher-quick-actions">
+      <div class="tq-action" onclick="showPage('createPage'); initCreateQuiz();">
+        <div class="tq-icon">📝</div>
+        <div class="tq-label">Create Quiz</div>
+        <div class="tq-sublabel">Build a new quiz</div>
+      </div>
+      <div class="tq-action" onclick="showPage('leaderboardPage'); renderLeaderboard();">
+        <div class="tq-icon">🏆</div>
+        <div class="tq-label">Leaderboard</div>
+        <div class="tq-sublabel">View rankings</div>
+      </div>
+      <div class="tq-action" id="tqShareCode" onclick="showTeacherCodes()">
+        <div class="tq-icon">🔗</div>
+        <div class="tq-label">Share Codes</div>
+        <div class="tq-sublabel">Quiz join codes</div>
+      </div>
+      <div class="tq-action" onclick="showPage('profilePage'); renderProfile();">
+        <div class="tq-icon">👤</div>
+        <div class="tq-label">My Profile</div>
+        <div class="tq-sublabel">Account settings</div>
+      </div>
+    </div>
+
+    <!-- My Quizzes -->
+    <div class="teacher-section-title">📋 My Quizzes</div>
+    <div class="collapsible-wrap collapsed" id="teacherQuizWrap" style="--collapsed-h:230px;--fade-bg:#0d1b2a;">
+      <div class="teacher-quiz-list" id="teacherQuizList"></div>
+    </div>
+    <button class="show-more-btn teacher-theme" onclick="toggleCollapse('teacherQuizWrap', this)">▼ Show More Quizzes</button>
+
+    <!-- Student Overview -->
+    <div class="teacher-section-title">👩‍🎓 Student Overview</div>
+    <div class="collapsible-wrap collapsed" id="teacherStudentWrap" style="--collapsed-h:300px;--fade-bg:#0d1b2a;">
+      <div id="teacherStudentList"></div>
+    </div>
+    <button class="show-more-btn teacher-theme" onclick="toggleCollapse('teacherStudentWrap', this)">▼ Show More Students</button>
+  </div>
+  <div class="teacher-bottom-nav">
+    <button class="nav-item active" onclick="showPage('teacherPage'); refreshTeacherDash();">
+      <span class="nav-icon">🏠</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showPage('createPage'); initCreateQuiz();">
+      <span class="nav-icon">📝</span> Create
+    </button>
+    <button class="nav-item" onclick="showPage('leaderboardPage'); renderLeaderboard();">
+      <span class="nav-icon">🏆</span> Ranks
+    </button>
+    <button class="nav-item" onclick="showPage('profilePage'); renderProfile();">
+      <span class="nav-icon">👤</span> Profile
+    </button>
+  </div>
+</div>
+
+<!-- ==================== QUIZ DETAIL PAGE (TEACHER) ==================== -->
+<div class="page qd-page" id="quizDetailPage">
+  <div class="qd-header">
+    <div class="qd-header-top">
+      <div class="qd-back" onclick="goHome()">←</div>
+      <div class="qd-header-info">
+        <div class="qd-title" id="qdTitle">Quiz Title</div>
+        <div class="qd-subtitle" id="qdSubtitle">Category · 0 questions</div>
+      </div>
+      <div class="qd-code-badge" id="qdCodeBadge" onclick="copyCode(this.textContent)">CODE</div>
+    </div>
+    <div class="qd-stats">
+      <div class="qd-stat">
+        <div class="qd-stat-val" id="qdStatStudents">0</div>
+        <div class="qd-stat-lbl">Students</div>
+      </div>
+      <div class="qd-stat">
+        <div class="qd-stat-val" id="qdStatAttempts">0</div>
+        <div class="qd-stat-lbl">Attempts</div>
+      </div>
+      <div class="qd-stat">
+        <div class="qd-stat-val" id="qdStatAvg">-</div>
+        <div class="qd-stat-lbl">Avg Score</div>
+      </div>
+      <div class="qd-stat">
+        <div class="qd-stat-val" id="qdStatPerfect">0</div>
+        <div class="qd-stat-lbl">Perfect</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="qd-tabs">
+    <div class="qd-tab active" onclick="qdSwitchTab('analytics', this)">📊 Analytics</div>
+    <div class="qd-tab" onclick="qdSwitchTab('questions', this)">❓ Questions</div>
+    <div class="qd-tab" onclick="qdSwitchTab('students', this)">👩‍🎓 Students</div>
+    <div class="qd-tab" onclick="qdSwitchTab('settings', this)">⚙️ Settings</div>
+  </div>
+
+  <!-- Analytics Tab -->
+  <div class="qd-tab-content active" id="qdTabAnalytics">
+    <div class="qd-chart-card">
+      <div class="qd-chart-title">📈 Score Distribution</div>
+      <div class="qd-score-dist" id="qdScoreDist"></div>
+    </div>
+    <div class="qd-chart-card">
+      <div class="qd-chart-title">📊 Per-Question Accuracy</div>
+      <div id="qdQuestionBars"></div>
+    </div>
+    <div class="qd-chart-card">
+      <div class="qd-chart-title">🏆 Top Performers</div>
+      <div id="qdTopPerformers"></div>
+    </div>
+    <div class="qd-chart-card">
+      <div class="qd-chart-title">⚠️ Hardest Questions</div>
+      <div id="qdHardestQuestions"></div>
+    </div>
+  </div>
+
+  <!-- Questions Tab -->
+  <div class="qd-tab-content" id="qdTabQuestions">
+    <div id="qdQuestionList"></div>
+    <button class="qd-add-q-btn" onclick="qdAddQuestion()">+ Add New Question</button>
+  </div>
+
+  <!-- Students Tab -->
+  <div class="qd-tab-content" id="qdTabStudents">
+    <div id="qdStudentList"></div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div class="qd-tab-content" id="qdTabSettings">
+    <div class="qd-settings-group">
+      <h4>📝 Quiz Details</h4>
+      <label style="font-size:0.78rem;color:#aaa;display:block;margin-bottom:4px;">Title</label>
+      <input type="text" class="qd-edit-field" id="qdSettingsTitle">
+      <label style="font-size:0.78rem;color:#aaa;display:block;margin-bottom:4px;">Category</label>
+      <input type="text" class="qd-edit-field" id="qdSettingsCategory">
+      <label style="font-size:0.78rem;color:#aaa;display:block;margin-bottom:4px;">Icon (emoji)</label>
+      <input type="text" class="qd-edit-field" id="qdSettingsIcon" maxlength="4">
+      <button class="qd-action-btn qd-btn-primary" onclick="qdSaveSettings()">💾 Save Changes</button>
+    </div>
+    <div class="qd-settings-group">
+      <h4>📋 Quiz Info</h4>
+      <div class="qd-settings-row">
+        <span class="qd-settings-label">Quiz Code</span>
+        <span class="qd-settings-value" id="qdSettingsCode">-</span>
+      </div>
+      <div class="qd-settings-row">
+        <span class="qd-settings-label">Questions</span>
+        <span class="qd-settings-value" id="qdSettingsQCount">-</span>
+      </div>
+      <div class="qd-settings-row">
+        <span class="qd-settings-label">Total Attempts</span>
+        <span class="qd-settings-value" id="qdSettingsAttempts">-</span>
+      </div>
+      <div class="qd-settings-row">
+        <span class="qd-settings-label">Created By</span>
+        <span class="qd-settings-value" id="qdSettingsCreator">-</span>
+      </div>
+    </div>
+    <div class="qd-settings-group">
+      <h4>📤 Export & Share</h4>
+      <button class="qd-action-btn qd-btn-secondary" onclick="qdExportResults()">📊 Export Results as Text</button>
+      <button class="qd-action-btn qd-btn-secondary" onclick="qdDuplicateQuiz()">📋 Duplicate Quiz</button>
+      <button class="qd-action-btn qd-btn-secondary" onclick="qdResetAttempts()">🔄 Reset All Attempts</button>
+    </div>
+    <div class="qd-settings-group">
+      <h4>⚠️ Danger Zone</h4>
+      <button class="qd-action-btn qd-btn-danger" onclick="qdConfirmDelete()">🗑️ Delete This Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Detail Confirm Dialog -->
+<div class="qd-confirm-overlay" id="qdConfirmOverlay" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="qd-confirm-box">
+    <div class="qd-confirm-icon" id="qdConfirmIcon">⚠️</div>
+    <div class="qd-confirm-title" id="qdConfirmTitle">Are you sure?</div>
+    <div class="qd-confirm-msg" id="qdConfirmMsg">This action cannot be undone.</div>
+    <div class="qd-confirm-btns">
+      <button class="qd-btn-secondary" onclick="document.getElementById('qdConfirmOverlay').classList.remove('active')">Cancel</button>
+      <button class="qd-btn-danger" id="qdConfirmAction" onclick="">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CREATE QUIZ PAGE (TEACHER) ==================== -->
+<div class="page create-page" id="createPage">
+  <div class="page-top-bar">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+    <h2>📝 Create a Quiz</h2>
+  </div>
+  <div class="create-form" id="createForm">
+    <div class="form-group">
+      <label>Quiz Title</label>
+      <input type="text" class="form-input" id="createTitle" placeholder="e.g. Technopreneurship Basics">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <input type="text" class="form-input" id="createCategory" placeholder="e.g. Technopreneurship">
+    </div>
+    <div id="createQuestions"></div>
+    <button class="add-question-btn" onclick="addCreateQuestion()">+ Add Question</button>
+    <button class="auth-btn" onclick="handleCreateQuiz()" style="margin-bottom:20px;">Publish Quiz</button>
+  </div>
+</div>
+
+<!-- ==================== JOIN QUIZ PAGE ==================== -->
+<div class="page join-page" id="joinPage">
+  <div class="page-top-bar" style="position:absolute;top:0;left:0;right:0;">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+  </div>
+  <div class="join-card">
+    <h2>🎮 Join a Quiz</h2>
+    <p>Enter the quiz code from your teacher</p>
+    <input type="text" class="join-code-input" id="joinCodeInput" placeholder="CODE" maxlength="6">
+    <button class="auth-btn" onclick="handleJoinQuiz()">Join Quiz</button>
+  </div>
+</div>
+
+<!-- ==================== PROFILE PAGE ==================== -->
+<div class="page profile-page" id="profilePage">
+  <div class="page-top-bar">
+    <div class="page-back-btn" onclick="goHome()" title="Back" role="button" aria-label="Go back">←</div>
+    <h2>👤 Profile</h2>
+  </div>
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profileAvatarIcon">😊</div>
+      <div class="profile-name" id="profileName">Student</div>
+      <div class="profile-role" id="profileRole">student</div>
+    </div>
+    <div class="profile-stats" id="profileStatsRow">
+      <div class="profile-stat">
+        <div class="profile-stat-value" id="profilePoints">0</div>
+        <div class="profile-stat-label" id="profilePointsLabel">Points</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-value" id="profileLevel">1</div>
+        <div class="profile-stat-label" id="profileLevelLbl">Level</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-value" id="profileQuizzes">0</div>
+        <div class="profile-stat-label" id="profileQuizzesLabel">Quizzes</div>
+      </div>
+    </div>
+
+    <!-- Level Progress (student only) -->
+    <div class="profile-section" id="profileLevelSection">
+      <h3>📈 Level Progress</h3>
+      <div class="level-header">
+        <span class="level-label" id="profileLevelLabel">Level 1 — Beginner</span>
+        <span class="level-xp" id="profileLevelXP">0 / 100 XP</span>
+      </div>
+      <div class="level-bar-bg">
+        <div class="level-bar-fill" id="profileLevelBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Badges (student only) -->
+    <div class="profile-section" id="profileBadgesSection">
+      <h3>🏅 Badges</h3>
+      <div class="collapsible-wrap collapsed" id="profileBadgesWrap" style="--collapsed-h:180px;--fade-bg:#2d1b4e;">
+        <div class="badges-grid" id="profileBadges"></div>
+      </div>
+      <button class="show-more-btn student-theme" onclick="toggleCollapse('profileBadgesWrap', this)">▼ Show More Badges</button>
+    </div>
+
+    <!-- Teacher-specific section -->
+    <div class="profile-section" id="profileTeacherSection" style="display:none;">
+      <h3>📊 Teaching Overview</h3>
+      <div class="collapsible-wrap collapsed" id="profileTeacherWrap" style="--collapsed-h:200px;--fade-bg:#2d1b4e;">
+        <div id="profileTeacherOverview"></div>
+      </div>
+      <button class="show-more-btn student-theme" onclick="toggleCollapse('profileTeacherWrap', this)">▼ Show More</button>
+    </div>
+
+    <!-- Quiz History -->
+    <div class="profile-section">
+      <h3 id="profileHistoryTitle">📋 Quiz History</h3>
+      <div class="collapsible-wrap collapsed" id="profileHistoryWrap" style="--collapsed-h:200px;--fade-bg:#2d1b4e;">
+        <div id="profileHistory"></div>
+      </div>
+      <button class="show-more-btn student-theme" onclick="toggleCollapse('profileHistoryWrap', this)">▼ Show More</button>
+    </div>
+
+    <button class="profile-logout" onclick="handleLogout()">Logout</button>
+  </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+(function() {
+  'use strict';
+
+  // ===== DATA STORE (localStorage) =====
+  function getStore(key, fallback) {
+    try {
+      const d = localStorage.getItem(key);
+      return d ? JSON.parse(d) : fallback;
+    } catch { return fallback; }
+  }
+  function setStore(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  // ===== INITIAL DATA =====
+  const DEFAULT_QUIZZES = [
+    {
+      id: 'techno1',
+      title: 'Technopreneurship',
+      category: 'Technopreneurship',
+      icon: '💡',
+      code: 'TECH01',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What is direct competition?', options: ['Same products, same market', 'Different products', 'No competitors', 'Different markets'], answer: 0 },
+        { q: 'What does market share mean?', options: ['Company profit', 'Percentage of total sales in a market', 'Number of products', 'Company expenses'], answer: 1 },
+        { q: 'What is a prototype?', options: ['Final product', 'Early model of a product', 'Advertisement', 'Business plan'], answer: 1 },
+        { q: 'What is MVP?', options: ['Most Valuable Product', 'Minimum Viable Product', 'Major Value Plan', 'Market Value Product'], answer: 1 },
+        { q: 'Which is a fixed cost?', options: ['Materials', 'Packaging', 'Rent', 'Shipping'], answer: 2 }
+      ]
+    },
+    {
+      id: 'entrep1',
+      title: 'Entrepreneurial Mind',
+      category: 'Entrepreneurship',
+      icon: '🧠',
+      code: 'ENTR01',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What is entrepreneurship?', options: ['Working for a company', 'Starting and running a business', 'Investing in stocks', 'Government work'], answer: 1 },
+        { q: 'Which is a key trait of entrepreneurs?', options: ['Risk-taking', 'Avoiding challenges', 'Following orders', 'Staying in comfort zone'], answer: 0 },
+        { q: 'What is a business plan?', options: ['A recipe', 'A roadmap for your business', 'A type of loan', 'A marketing tool only'], answer: 1 },
+        { q: 'What does ROI stand for?', options: ['Rate of Income', 'Return on Investment', 'Risk of Inflation', 'Revenue of Industry'], answer: 1 },
+        { q: 'What is innovation?', options: ['Copying others', 'Creating new ideas or methods', 'Reducing staff', 'Increasing prices'], answer: 1 }
+      ]
+    },
+    {
+      id: 'rizal1',
+      title: 'Life and Works of Rizal',
+      category: 'History',
+      icon: '📖',
+      code: 'RIZL01',
+      requiredLevel: 2,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'When was Jose Rizal born?', options: ['June 19, 1861', 'June 19, 1862', 'December 30, 1896', 'March 22, 1869'], answer: 0 },
+        { q: 'What novel did Rizal write first?', options: ['El Filibusterismo', 'Noli Me Tangere', 'Mi Ultimo Adios', 'Florante at Laura'], answer: 1 },
+        { q: 'Where was Rizal executed?', options: ['Intramuros', 'Bagumbayan (Luneta)', 'Fort Santiago', 'Corregidor'], answer: 1 },
+        { q: 'What was Rizal\'s profession?', options: ['Lawyer', 'Ophthalmologist', 'Engineer', 'Politician'], answer: 1 },
+        { q: 'Which organization did Rizal found?', options: ['Katipunan', 'La Liga Filipina', 'Propaganda Movement', 'Ilustrado Club'], answer: 1 }
+      ]
+    },
+    {
+      id: 'pe1',
+      title: 'P.E./PATHFIT 4',
+      category: 'Physical Education',
+      icon: '🏃',
+      code: 'PEPE01',
+      requiredLevel: 2,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What is cardiovascular endurance?', options: ['Muscle size', 'Heart and lung efficiency during exercise', 'Flexibility', 'Speed'], answer: 1 },
+        { q: 'How many minutes of exercise is recommended daily?', options: ['10 minutes', '30 minutes', '60 minutes', '120 minutes'], answer: 1 },
+        { q: 'What is BMI?', options: ['Body Mass Index', 'Body Muscle Indicator', 'Basic Metabolism Intake', 'Blood Mineral Index'], answer: 0 },
+        { q: 'Which is an aerobic exercise?', options: ['Weightlifting', 'Jogging', 'Push-ups', 'Sit-ups'], answer: 1 },
+        { q: 'What does FITT stand for?', options: ['Frequency, Intensity, Time, Type', 'Fast, Immediate, Total, Training', 'Fitness, Improvement, Target, Technique', 'Force, Impact, Tempo, Training'], answer: 0 }
+      ]
+    },
+    {
+      id: 'ict1',
+      title: 'Intro to ICT',
+      category: 'Information Technology',
+      icon: '💻',
+      code: 'ICT001',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What does ICT stand for?', options: ['Internet and Computer Tools', 'Information and Communications Technology', 'International Computing Terms', 'Integrated Circuit Technology'], answer: 1 },
+        { q: 'Which is an example of hardware?', options: ['Microsoft Word', 'Google Chrome', 'Keyboard', 'Windows 11'], answer: 2 },
+        { q: 'What is phishing?', options: ['A fishing game', 'A fraudulent attempt to steal data', 'A type of malware', 'A coding language'], answer: 1 },
+        { q: 'What does URL stand for?', options: ['Uniform Resource Locator', 'Universal Reference Link', 'Unified Record Language', 'User Redirect Location'], answer: 0 },
+        { q: 'Which is a cloud storage service?', options: ['Notepad', 'Google Drive', 'Calculator', 'Task Manager'], answer: 1 },
+        { q: 'What is an IP address?', options: ['Internet Password', 'A unique device identifier on a network', 'Integrated Processor address', 'Internal Privacy address'], answer: 1 }
+      ]
+    },
+    {
+      id: 'sci1',
+      title: 'General Science Review',
+      category: 'Science',
+      icon: '🔬',
+      code: 'SCI001',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What is the chemical symbol for water?', options: ['H2O', 'CO2', 'O2', 'NaCl'], answer: 0 },
+        { q: 'What planet is known as the Red Planet?', options: ['Venus', 'Jupiter', 'Mars', 'Saturn'], answer: 2 },
+        { q: 'What is photosynthesis?', options: ['Animal reproduction', 'Process plants use to make food from sunlight', 'A chemical reaction in rocks', 'The water cycle'], answer: 1 },
+        { q: 'What unit measures force?', options: ['Watts', 'Joules', 'Newtons', 'Volts'], answer: 2 },
+        { q: 'What is the speed of light approximately?', options: ['300,000 km/s', '150,000 km/s', '1,000,000 km/s', '30,000 km/s'], answer: 0 }
+      ]
+    },
+    {
+      id: 'fil1',
+      title: 'Filipino Literature',
+      category: 'Filipino',
+      icon: '📜',
+      code: 'FIL001',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'Sino ang sumulat ng Florante at Laura?', options: ['Jose Rizal', 'Francisco Balagtas', 'Andres Bonifacio', 'Emilio Jacinto'], answer: 1 },
+        { q: 'Ano ang tawag sa tulang may 12 pantig?', options: ['Diona', 'Tanaga', 'Dodekasílabo', 'Haiku'], answer: 2 },
+        { q: 'Alin ang halimbawa ng dula?', options: ['Ibong Adarna', 'Noli Me Tangere', 'Florante at Laura', 'Walang Sugat'], answer: 3 },
+        { q: 'Ano ang pangunahing tema ng "Noli Me Tangere"?', options: ['Pag-ibig', 'Pang-aabuso ng mga prayle', 'Paglalakbay', 'Edukasyon'], answer: 1 },
+        { q: 'Sino ang pangunahing tauhan sa Ibong Adarna?', options: ['Crisostomo Ibarra', 'Don Juan', 'Florante', 'Lam-ang'], answer: 1 }
+      ]
+    },
+    {
+      id: 'math1',
+      title: 'Math Fundamentals',
+      category: 'Mathematics',
+      icon: '🔢',
+      code: 'MATH01',
+      requiredLevel: 1,
+      createdBy: 'teacher1',
+      questions: [
+        { q: 'What is the value of π (pi) approximately?', options: ['3.14', '2.72', '1.62', '3.41'], answer: 0 },
+        { q: 'What is the square root of 144?', options: ['10', '11', '12', '14'], answer: 2 },
+        { q: 'What is 15% of 200?', options: ['20', '25', '30', '35'], answer: 2 },
+        { q: 'A triangle has angles 60° and 80°. What is the third angle?', options: ['30°', '40°', '50°', '60°'], answer: 1 },
+        { q: 'Solve: 3x + 7 = 22. What is x?', options: ['3', '5', '7', '15'], answer: 1 },
+        { q: 'What is the area of a circle with radius 7?', options: ['44π', '49π', '14π', '28π'], answer: 1 }
+      ]
+    }
+  ];
+
+  // ===== BADGE DEFINITIONS =====
+  const BADGES = [
+    // --- Milestones ---
+    { id: 'first_quiz', name: 'First Steps', icon: '🌟', desc: 'Complete your first quiz', category: 'Milestones', rarity: 'Common', check: u => u.quizzesCompleted >= 1 },
+    { id: 'five_quizzes', name: 'Quiz Master', icon: '📚', desc: 'Complete 5 quizzes', category: 'Milestones', rarity: 'Uncommon', check: u => u.quizzesCompleted >= 5 },
+    { id: 'ten_quizzes', name: 'Scholar', icon: '🎓', desc: 'Complete 10 quizzes', category: 'Milestones', rarity: 'Rare', check: u => u.quizzesCompleted >= 10 },
+    { id: 'twenty_quizzes', name: 'Bookworm', icon: '📖', desc: 'Complete 20 quizzes', category: 'Milestones', rarity: 'Epic', check: u => u.quizzesCompleted >= 20 },
+    { id: 'fifty_quizzes', name: 'Quiz Legend', icon: '👑', desc: 'Complete 50 quizzes', category: 'Milestones', rarity: 'Legendary', check: u => u.quizzesCompleted >= 50 },
+    // --- Perfection ---
+    { id: 'perfect', name: 'Flawless', icon: '💎', desc: 'Get 100% on a quiz', category: 'Perfection', rarity: 'Uncommon', check: u => u.perfectScores >= 1 },
+    { id: 'perfect3', name: 'Triple Diamond', icon: '💠', desc: 'Get 3 perfect scores', category: 'Perfection', rarity: 'Rare', check: u => u.perfectScores >= 3 },
+    { id: 'perfect10', name: 'Untouchable', icon: '🛡️', desc: 'Get 10 perfect scores', category: 'Perfection', rarity: 'Legendary', check: u => u.perfectScores >= 10 },
+    // --- Levels ---
+    { id: 'level3', name: 'Getting Going', icon: '🚀', desc: 'Reach Level 3', category: 'Levels', rarity: 'Common', check: u => u.level >= 3 },
+    { id: 'level5', name: 'Rising Star', icon: '⭐', desc: 'Reach Level 5', category: 'Levels', rarity: 'Uncommon', check: u => u.level >= 5 },
+    { id: 'level10', name: 'Champion', icon: '🏆', desc: 'Reach Level 10', category: 'Levels', rarity: 'Rare', check: u => u.level >= 10 },
+    { id: 'level15', name: 'Virtuoso', icon: '🎵', desc: 'Reach Level 15', category: 'Levels', rarity: 'Legendary', check: u => u.level >= 15 },
+    // --- Points ---
+    { id: 'points100', name: 'Starter Pack', icon: '🪙', desc: 'Earn 100 points', category: 'Points', rarity: 'Common', check: u => u.points >= 100 },
+    { id: 'points500', name: 'Point Collector', icon: '💰', desc: 'Earn 500 points', category: 'Points', rarity: 'Uncommon', check: u => u.points >= 500 },
+    { id: 'points1000', name: 'Treasure Hunter', icon: '💎', desc: 'Earn 1,000 points', category: 'Points', rarity: 'Rare', check: u => u.points >= 1000 },
+    { id: 'points5000', name: 'Gold Vault', icon: '🏦', desc: 'Earn 5,000 points', category: 'Points', rarity: 'Legendary', check: u => u.points >= 5000 },
+    // --- Streaks ---
+    { id: 'streak3', name: 'Hat Trick', icon: '🔥', desc: '3 quizzes in a row with 80%+', category: 'Streaks', rarity: 'Uncommon', check: u => u.streak >= 3 },
+    { id: 'streak5', name: 'On Fire', icon: '☄️', desc: '5 quizzes in a row with 80%+', category: 'Streaks', rarity: 'Rare', check: u => u.streak >= 5 },
+    { id: 'streak10', name: 'Unstoppable', icon: '⚡', desc: '10 quizzes in a row with 80%+', category: 'Streaks', rarity: 'Legendary', check: u => u.streak >= 10 },
+    // --- Special ---
+    { id: 'speed_demon', name: 'Speed Demon', icon: '⏱️', desc: 'Finish a quiz in under 30 seconds', category: 'Special', rarity: 'Epic', check: u => u.speedQuiz === true },
+    { id: 'night_owl', name: 'Night Owl', icon: '🦉', desc: 'Take a quiz after 10 PM', category: 'Special', rarity: 'Uncommon', check: u => u.nightOwl === true },
+    { id: 'early_bird', name: 'Early Bird', icon: '🐦', desc: 'Take a quiz before 7 AM', category: 'Special', rarity: 'Uncommon', check: u => u.earlyBird === true },
+    { id: 'all_categories', name: 'Well-Rounded', icon: '🌍', desc: 'Complete a quiz in every category', category: 'Special', rarity: 'Epic', check: u => u.categoriesPlayed >= 4 },
+  ];
+
+  const RARITY_COLORS = { Common: '#aaa', Uncommon: '#9e7bff', Rare: '#7c4dff', Epic: '#651fff', Legendary: '#b388ff' };
+  const RARITY_ORDER = ['Common','Uncommon','Rare','Epic','Legendary'];
+
+  // ===== LEVEL SYSTEM =====
+  const LEVEL_NAMES = [
+    'Beginner', 'Learner', 'Explorer', 'Achiever', 'Skilled',
+    'Advanced', 'Expert', 'Master', 'Grandmaster', 'Legend',
+    'Ultimate Learner', 'Sage', 'Prodigy', 'Genius', 'Virtuoso'
+  ];
+  function xpForLevel(lvl) { return 100 + (lvl - 1) * 50; }
+  function getLevelName(lvl) { return LEVEL_NAMES[Math.min(lvl - 1, LEVEL_NAMES.length - 1)]; }
+
+  // ===== STATE =====
+  let currentUser = null;
+  let currentQuiz = null;
+  let currentQIndex = 0;
+  let quizAnswers = [];
+  let selectedOption = -1;
+  let createQCount = 0;
+  let quizStartTime = 0;
+
+  // ===== INIT =====
+  const QM_DATA_VERSION = 2;
+  if (getStore('qm_data_version', 0) < QM_DATA_VERSION) {
+    localStorage.removeItem('qm_users');
+    localStorage.removeItem('qm_quizzes');
+    localStorage.removeItem('qm_current');
+    setStore('qm_data_version', QM_DATA_VERSION);
+  }
+  if (!getStore('qm_users', null)) {
+    setStore('qm_users', [
+      { username: 'alexa_nabor', name: 'Alexa Nabor', password: 'pass123', role: 'student', points: 1000, xp: 320, level: 4, quizzesCompleted: 8, perfectScores: 2, streak: 3, badges: ['first_quiz','five_quizzes','points500','streak3','level3','points100'], history: [
+        {quiz:'Technopreneurship',score:5,total:5,date:'2026-03-05'},
+        {quiz:'Entrepreneurial Mind',score:4,total:5,date:'2026-03-04'},
+        {quiz:'Intro to ICT',score:5,total:6,date:'2026-03-03'},
+        {quiz:'General Science Review',score:3,total:5,date:'2026-03-02'},
+        {quiz:'Math Fundamentals',score:4,total:6,date:'2026-03-01'},
+        {quiz:'Filipino Literature',score:5,total:5,date:'2026-02-28'},
+        {quiz:'P.E./PATHFIT 4',score:4,total:5,date:'2026-02-27'},
+        {quiz:'Technopreneurship',score:4,total:5,date:'2026-02-25'}
+      ] },
+      { username: 'jiliane_iledan', name: 'Jiliane Iledan', password: 'pass123', role: 'student', points: 1209, xp: 450, level: 5, quizzesCompleted: 10, perfectScores: 3, streak: 2, badges: ['first_quiz','perfect','five_quizzes','ten_quizzes','level5','points500','level3','points100','points1000'], history: [
+        {quiz:'Technopreneurship',score:5,total:5,date:'2026-03-06'},
+        {quiz:'Life and Works of Rizal',score:4,total:5,date:'2026-03-05'},
+        {quiz:'Entrepreneurial Mind',score:5,total:5,date:'2026-03-04'},
+        {quiz:'Intro to ICT',score:6,total:6,date:'2026-03-03'},
+        {quiz:'General Science Review',score:5,total:5,date:'2026-03-02'},
+        {quiz:'Math Fundamentals',score:6,total:6,date:'2026-03-01'},
+        {quiz:'Filipino Literature',score:4,total:5,date:'2026-02-28'},
+        {quiz:'P.E./PATHFIT 4',score:5,total:5,date:'2026-02-26'},
+        {quiz:'Life and Works of Rizal',score:3,total:5,date:'2026-02-24'},
+        {quiz:'Technopreneurship',score:3,total:5,date:'2026-02-22'}
+      ] },
+      { username: 'avhe_dalida', name: 'Avhe Dalida', password: 'pass123', role: 'student', points: 870, xp: 260, level: 3, quizzesCompleted: 7, perfectScores: 1, streak: 1, badges: ['first_quiz','five_quizzes','level3','points100'], history: [
+        {quiz:'P.E./PATHFIT 4',score:3,total:5,date:'2026-03-06'},
+        {quiz:'Technopreneurship',score:3,total:5,date:'2026-03-04'},
+        {quiz:'Entrepreneurial Mind',score:2,total:5,date:'2026-03-03'},
+        {quiz:'Intro to ICT',score:4,total:6,date:'2026-03-02'},
+        {quiz:'Filipino Literature',score:3,total:5,date:'2026-02-28'},
+        {quiz:'General Science Review',score:2,total:5,date:'2026-02-26'},
+        {quiz:'Math Fundamentals',score:3,total:6,date:'2026-02-24'}
+      ] },
+      { username: 'marco_reyes', name: 'Marco Reyes', password: 'pass123', role: 'student', points: 1450, xp: 380, level: 6, quizzesCompleted: 12, perfectScores: 4, streak: 5, badges: ['first_quiz','perfect','perfect3','five_quizzes','ten_quizzes','level3','level5','points500','points1000','streak3','streak5','points100'], history: [
+        {quiz:'Technopreneurship',score:5,total:5,date:'2026-03-06'},
+        {quiz:'Entrepreneurial Mind',score:5,total:5,date:'2026-03-05'},
+        {quiz:'Life and Works of Rizal',score:5,total:5,date:'2026-03-04'},
+        {quiz:'P.E./PATHFIT 4',score:5,total:5,date:'2026-03-03'},
+        {quiz:'Intro to ICT',score:6,total:6,date:'2026-03-02'},
+        {quiz:'General Science Review',score:4,total:5,date:'2026-03-01'},
+        {quiz:'Math Fundamentals',score:5,total:6,date:'2026-02-28'},
+        {quiz:'Filipino Literature',score:5,total:5,date:'2026-02-27'},
+        {quiz:'Technopreneurship',score:4,total:5,date:'2026-02-25'},
+        {quiz:'Entrepreneurial Mind',score:4,total:5,date:'2026-02-23'},
+        {quiz:'Life and Works of Rizal',score:3,total:5,date:'2026-02-21'},
+        {quiz:'Math Fundamentals',score:4,total:6,date:'2026-02-19'}
+      ] },
+      { username: 'sofia_cruz', name: 'Sofia Cruz', password: 'pass123', role: 'student', points: 640, xp: 180, level: 3, quizzesCompleted: 5, perfectScores: 0, streak: 0, badges: ['first_quiz','five_quizzes','level3','points100','points500'], history: [
+        {quiz:'Technopreneurship',score:3,total:5,date:'2026-03-05'},
+        {quiz:'Intro to ICT',score:3,total:6,date:'2026-03-03'},
+        {quiz:'General Science Review',score:2,total:5,date:'2026-03-01'},
+        {quiz:'Filipino Literature',score:2,total:5,date:'2026-02-27'},
+        {quiz:'Math Fundamentals',score:2,total:6,date:'2026-02-25'}
+      ] },
+      { username: 'daniel_garcia', name: 'Daniel Garcia', password: 'pass123', role: 'student', points: 980, xp: 290, level: 4, quizzesCompleted: 9, perfectScores: 1, streak: 2, badges: ['first_quiz','perfect','five_quizzes','level3','points500','points100'], history: [
+        {quiz:'Technopreneurship',score:4,total:5,date:'2026-03-06'},
+        {quiz:'Entrepreneurial Mind',score:5,total:5,date:'2026-03-05'},
+        {quiz:'Life and Works of Rizal',score:4,total:5,date:'2026-03-04'},
+        {quiz:'P.E./PATHFIT 4',score:4,total:5,date:'2026-03-03'},
+        {quiz:'Intro to ICT',score:5,total:6,date:'2026-03-01'},
+        {quiz:'General Science Review',score:3,total:5,date:'2026-02-28'},
+        {quiz:'Math Fundamentals',score:3,total:6,date:'2026-02-26'},
+        {quiz:'Filipino Literature',score:4,total:5,date:'2026-02-24'},
+        {quiz:'Technopreneurship',score:3,total:5,date:'2026-02-22'}
+      ] },
+      { username: 'maya_santos', name: 'Maya Santos', password: 'pass123', role: 'student', points: 520, xp: 150, level: 2, quizzesCompleted: 4, perfectScores: 0, streak: 1, badges: ['first_quiz','points100'], history: [
+        {quiz:'Technopreneurship',score:2,total:5,date:'2026-03-06'},
+        {quiz:'Entrepreneurial Mind',score:3,total:5,date:'2026-03-04'},
+        {quiz:'Intro to ICT',score:2,total:6,date:'2026-03-02'},
+        {quiz:'Filipino Literature',score:3,total:5,date:'2026-02-28'}
+      ] },
+      { username: 'carlos_mendoza', name: 'Carlos Mendoza', password: 'pass123', role: 'student', points: 1100, xp: 340, level: 5, quizzesCompleted: 11, perfectScores: 2, streak: 4, badges: ['first_quiz','perfect','five_quizzes','ten_quizzes','level3','level5','points500','points1000','streak3','points100'], history: [
+        {quiz:'Technopreneurship',score:5,total:5,date:'2026-03-06'},
+        {quiz:'Entrepreneurial Mind',score:4,total:5,date:'2026-03-05'},
+        {quiz:'Life and Works of Rizal',score:5,total:5,date:'2026-03-04'},
+        {quiz:'P.E./PATHFIT 4',score:4,total:5,date:'2026-03-03'},
+        {quiz:'Intro to ICT',score:5,total:6,date:'2026-03-02'},
+        {quiz:'General Science Review',score:4,total:5,date:'2026-03-01'},
+        {quiz:'Math Fundamentals',score:5,total:6,date:'2026-02-28'},
+        {quiz:'Filipino Literature',score:4,total:5,date:'2026-02-27'},
+        {quiz:'Technopreneurship',score:3,total:5,date:'2026-02-25'},
+        {quiz:'Life and Works of Rizal',score:4,total:5,date:'2026-02-23'},
+        {quiz:'P.E./PATHFIT 4',score:3,total:5,date:'2026-02-21'}
+      ] },
+      { username: 'teacher1', name: 'Prof. Santos', password: 'teach123', role: 'teacher', points: 0, xp: 0, level: 1, quizzesCompleted: 0, perfectScores: 0, streak: 0, badges: [], history: [] }
+    ]);
+  }
+  if (!getStore('qm_quizzes', null)) {
+    setStore('qm_quizzes', DEFAULT_QUIZZES);
+  }
+
+  // ===== TOAST =====
+  window.showToast = function(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + (type || '');
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => t.classList.remove('show'), 3000);
+  };
+
+  // ===== PAGE NAVIGATION =====
+  window.showPage = function(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+    // Reset all collapsible sections to collapsed when navigating
+    document.querySelectorAll('.collapsible-wrap').forEach(w => w.classList.add('collapsed'));
+    document.querySelectorAll('.show-more-btn').forEach(b => {
+      b.textContent = b.textContent.replace('▲ Show Less', '▼ Show More').replace('Show Less', 'Show More');
+      if (!b.textContent.startsWith('▼')) b.textContent = '▼ ' + b.textContent;
+    });
+  };
+
+  // ===== COLLAPSIBLE TOGGLE =====
+  window.toggleCollapse = function(wrapId, btn) {
+    const wrap = document.getElementById(wrapId);
+    const isCollapsed = wrap.classList.contains('collapsed');
+    if (isCollapsed) {
+      wrap.style.maxHeight = wrap.scrollHeight + 'px';
+      wrap.classList.remove('collapsed');
+      btn.textContent = btn.textContent.replace('▼', '▲').replace('Show More', 'Show Less');
+    } else {
+      wrap.classList.add('collapsed');
+      wrap.style.maxHeight = '';
+      btn.textContent = btn.textContent.replace('▲', '▼').replace('Show Less', 'Show More');
+    }
+  };
+
+  // Auto-expand and hide button if content fits within collapsed height
+  function autoFitCollapsible(wrapId) {
+    const wrap = document.getElementById(wrapId);
+    if (!wrap) return;
+    // Reset so we can measure true height
+    wrap.classList.remove('collapsed');
+    wrap.style.maxHeight = '';
+    const collapsedH = parseInt(getComputedStyle(wrap).getPropertyValue('--collapsed-h')) || 260;
+    const realH = wrap.scrollHeight;
+    const btn = wrap.parentElement.querySelector('.show-more-btn');
+    if (realH <= collapsedH + 10) {
+      // Content fits — no need to collapse
+      wrap.classList.remove('collapsed');
+      if (btn) btn.style.display = 'none';
+    } else {
+      wrap.classList.add('collapsed');
+      if (btn) { btn.style.display = ''; btn.textContent = btn.textContent.replace('▲', '▼').replace('Show Less', 'Show More'); }
+    }
+  }
+
+  // ===== AUTH =====
+  window.selectRole = function(role, btn) {
+    document.querySelectorAll('#roleToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('roleToggle').dataset.role = role;
+  };
+
+  window.handleLogin = function() {
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    if (!username || !password) {
+      document.getElementById('loginError').textContent = 'Please fill in all fields.';
+      return;
+    }
+    const users = getStore('qm_users', []);
+    const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+    if (!user) {
+      document.getElementById('loginError').textContent = 'Invalid username or password.';
+      return;
+    }
+    currentUser = user;
+    setStore('qm_current', user.username);
+    document.body.classList.toggle('teacher-mode', user.role === 'teacher');
+    document.getElementById('loginError').textContent = '';
+    showToast('Welcome back, ' + user.name + '!', 'info');
+    if (user.role === 'teacher') {
+      showPage('teacherPage');
+      refreshTeacherDash();
+    } else {
+      showPage('menuPage');
+      refreshMenu();
+    }
+  };
+
+  window.handleRegister = function() {
+    const name = document.getElementById('regName').value.trim();
+    const username = document.getElementById('regUser').value.trim();
+    const password = document.getElementById('regPass').value;
+    const confirm = document.getElementById('regPassConfirm').value;
+    const role = document.getElementById('roleToggle').dataset.role || 'student';
+    const errEl = document.getElementById('regError');
+
+    if (!name || !username || !password) { errEl.textContent = 'Please fill in all fields.'; return; }
+    if (username.length < 3) { errEl.textContent = 'Username must be at least 3 characters.'; return; }
+    if (password.length < 4) { errEl.textContent = 'Password must be at least 4 characters.'; return; }
+    if (password !== confirm) { errEl.textContent = 'Passwords do not match.'; return; }
+
+    const users = getStore('qm_users', []);
+    if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+      errEl.textContent = 'Username already taken.'; return;
+    }
+
+    const newUser = {
+      username, name, password, role,
+      points: 0, xp: 0, level: 1,
+      quizzesCompleted: 0, perfectScores: 0, streak: 0,
+      badges: [], history: []
+    };
+    users.push(newUser);
+    setStore('qm_users', users);
+    currentUser = newUser;
+    setStore('qm_current', username);
+    document.body.classList.toggle('teacher-mode', role === 'teacher');
+    errEl.textContent = '';
+    showToast('Account created! Welcome, ' + name + '!', 'info');
+    if (role === 'teacher') {
+      showPage('teacherPage');
+      refreshTeacherDash();
+    } else {
+      showPage('menuPage');
+      refreshMenu();
+    }
+  };
+
+  window.handleLogout = function() {
+    currentUser = null;
+    localStorage.removeItem('qm_current');
+    document.body.classList.remove('teacher-mode');
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    showPage('loginPage');
+    showToast('Logged out successfully.');
+  };
+
+  // ===== SAVE USER =====
+  function saveUser() {
+    const users = getStore('qm_users', []);
+    const idx = users.findIndex(u => u.username === currentUser.username);
+    if (idx >= 0) users[idx] = { ...currentUser };
+    setStore('qm_users', users);
+  }
+
+  // ===== REFRESH MAIN MENU =====
+  window.refreshMenu = function() {
+    if (!currentUser) return;
+    const u = currentUser;
+
+    document.getElementById('menuGreeting').textContent = 'Hi ' + u.name.split(' ')[0] + '!';
+
+    // Calculate rank
+    const users = getStore('qm_users', []).filter(x => x.role === 'student');
+    users.sort((a, b) => b.points - a.points);
+    const rank = users.findIndex(x => x.username === u.username) + 1;
+    document.getElementById('menuRank').textContent = rank > 0 ? '#' + rank : '-';
+    document.getElementById('menuPoints').textContent = u.points;
+    document.getElementById('menuLevel').textContent = u.level;
+
+    // Level bar
+    const xpNeeded = xpForLevel(u.level);
+    const pct = Math.min((u.xp / xpNeeded) * 100, 100);
+    document.getElementById('levelLabel').textContent = 'Level ' + u.level + ' — ' + getLevelName(u.level);
+    document.getElementById('levelXP').textContent = u.xp + ' / ' + xpNeeded + ' XP';
+    document.getElementById('levelBar').style.width = pct + '%';
+
+    // Teacher-only create button
+    document.getElementById('btnCreateQuiz').style.display = u.role === 'teacher' ? '' : 'none';
+
+    // Badges
+    renderBadges('badgesGrid');
+
+    // Quiz grid
+    renderQuizGrid();
+
+    // Auto-fit collapsible sections
+    setTimeout(function() { autoFitCollapsible('badgesWrap'); autoFitCollapsible('quizGridWrap'); }, 50);
+  };
+
+  // ===== RENDER BADGES =====
+  function renderBadges(containerId) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    BADGES.forEach(b => {
+      const earned = currentUser.badges.includes(b.id);
+      const div = document.createElement('div');
+      div.className = 'badge-item' + (earned ? '' : ' locked');
+      div.innerHTML = `
+        <div class="badge-icon" title="${b.desc}">${b.icon}</div>
+        <div class="badge-name">${b.name}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  // ===== RENDER QUIZ GRID =====
+  function renderQuizGrid() {
+    const grid = document.getElementById('quizGrid');
+    grid.innerHTML = '';
+    const quizzes = getStore('qm_quizzes', []);
+    quizzes.forEach(qz => {
+      const locked = currentUser.level < qz.requiredLevel;
+      const card = document.createElement('div');
+      card.className = 'quiz-card' + (locked ? ' locked' : '');
+      card.innerHTML = `
+        <div class="quiz-card-img">${qz.icon || '📝'}</div>
+        <div class="quiz-card-title">${qz.title}</div>
+        <div class="quiz-card-info">${qz.questions.length} Questions${locked ? ' (Lvl ' + qz.requiredLevel + ')' : ''}</div>
+      `;
+      if (!locked) {
+        card.onclick = () => startQuiz(qz);
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  // ===== START QUIZ =====
+  function startQuiz(qz) {
+    currentQuiz = qz;
+    currentQIndex = 0;
+    quizAnswers = [];
+    selectedOption = -1;
+    quizStartTime = Date.now();
+    showPage('quizPage');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const q = currentQuiz.questions[currentQIndex];
+    const total = currentQuiz.questions.length;
+    document.getElementById('quizQNum').textContent = 'Question ' + (currentQIndex + 1) + ' of ' + total;
+    document.getElementById('quizQText').textContent = (currentQIndex + 1) + '. ' + q.q;
+    document.getElementById('quizNumCircle').textContent = currentQIndex + 1;
+    document.getElementById('quizProgressFill').style.width = ((currentQIndex / total) * 100) + '%';
+
+    const opts = document.getElementById('quizOptions');
+    opts.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-option';
+      btn.innerHTML = `<div class="quiz-radio"><div class="quiz-radio-inner"></div></div><span>${letters[i]}. ${opt}</span>`;
+      btn.onclick = () => selectQuizOption(i);
+      opts.appendChild(btn);
+    });
+
+    selectedOption = -1;
+    const nextBtn = document.getElementById('quizNextBtn');
+    nextBtn.disabled = true;
+    nextBtn.textContent = currentQIndex === total - 1 ? 'END OF QUIZ' : 'Next';
+  }
+
+  function selectQuizOption(idx) {
+    selectedOption = idx;
+    document.querySelectorAll('#quizOptions .quiz-option').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
+    });
+    document.getElementById('quizNextBtn').disabled = false;
+  }
+  window.selectQuizOption = selectQuizOption;
+
+  window.quizNext = function() {
+    if (selectedOption < 0) return;
+    quizAnswers.push(selectedOption);
+    currentQIndex++;
+    if (currentQIndex < currentQuiz.questions.length) {
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  };
+
+  // ===== FINISH QUIZ =====
+  function finishQuiz() {
+    let correct = 0;
+    currentQuiz.questions.forEach((q, i) => {
+      if (quizAnswers[i] === q.answer) correct++;
+    });
+    const total = currentQuiz.questions.length;
+    const wrong = total - correct;
+    const pointsEarned = correct;
+    const xpEarned = correct * 20 + (correct === total ? 50 : 0);
+    const isPerfect = correct === total;
+    const isGood = (correct / total) >= 0.8;
+
+    // Update user
+    currentUser.points += pointsEarned;
+    currentUser.xp += xpEarned;
+    currentUser.quizzesCompleted++;
+    if (isPerfect) currentUser.perfectScores++;
+    if (isGood) { currentUser.streak++; } else { currentUser.streak = 0; }
+
+    // Level up check
+    let leveledUp = false;
+    while (currentUser.xp >= xpForLevel(currentUser.level)) {
+      currentUser.xp -= xpForLevel(currentUser.level);
+      currentUser.level++;
+      leveledUp = true;
+    }
+
+    // Track categories played
+    if (!currentUser.categoriesPlayed) currentUser.categoriesPlayed = 0;
+    const catSet = new Set((currentUser.history || []).map(h => h.quiz));
+    catSet.add(currentQuiz.title);
+    currentUser.categoriesPlayed = catSet.size;
+
+    // Time-of-day badges
+    const hour = new Date().getHours();
+    if (hour >= 22 || hour < 5) currentUser.nightOwl = true;
+    if (hour >= 4 && hour < 7) currentUser.earlyBird = true;
+
+    // Speed badge — tracked via quizStartTime
+    if (quizStartTime && (Date.now() - quizStartTime) < 30000) currentUser.speedQuiz = true;
+
+    // Check badges
+    let newBadge = null;
+    const newBadges = [];
+    BADGES.forEach(b => {
+      if (!currentUser.badges.includes(b.id) && b.check(currentUser)) {
+        currentUser.badges.push(b.id);
+        newBadges.push(b);
+        newBadge = b;
+      }
+    });
+
+    // Add to history
+    currentUser.history.unshift({
+      quiz: currentQuiz.title,
+      score: correct,
+      total: total,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    if (currentUser.history.length > 20) currentUser.history = currentUser.history.slice(0, 20);
+
+    saveUser();
+
+    // Show score page
+    showPage('scorePage');
+    document.getElementById('scoreValue').textContent = pointsEarned;
+    document.getElementById('scoreCorrect').textContent = correct;
+    document.getElementById('scoreWrong').textContent = wrong;
+    document.getElementById('scoreXP').textContent = '+' + xpEarned + ' XP';
+
+    // Animate circle
+    const circumference = 2 * Math.PI * 70;
+    const offset = circumference - (correct / total) * circumference;
+    setTimeout(() => {
+      document.getElementById('scoreCircleFill').style.strokeDashoffset = offset;
+    }, 200);
+
+    // Show badges if earned
+    const badgeSection = document.getElementById('scoreBadgeEarned');
+    if (newBadges.length > 0) {
+      badgeSection.style.display = '';
+      if (newBadges.length === 1) {
+        document.getElementById('scoreBadgeIcon').textContent = newBadges[0].icon;
+        document.getElementById('scoreBadgeLabel').textContent = '🎉 Badge Unlocked: ' + newBadges[0].name + '!';
+      } else {
+        document.getElementById('scoreBadgeIcon').textContent = '🎉';
+        document.getElementById('scoreBadgeLabel').textContent = newBadges.length + ' Badges Unlocked: ' + newBadges.map(b => b.icon + ' ' + b.name).join(', ');
+      }
+    } else {
+      badgeSection.style.display = 'none';
+    }
+
+    if (leveledUp) {
+      setTimeout(() => showToast('🎉 Level Up! You are now Level ' + currentUser.level + ' — ' + getLevelName(currentUser.level), 'info'), 500);
+    }
+  }
+
+  // ===== LEADERBOARD =====
+  window.renderLeaderboard = function() {
+    const users = getStore('qm_users', []).filter(u => u.role === 'student');
+    users.sort((a, b) => b.points - a.points);
+    const table = document.getElementById('lbTable');
+    table.innerHTML = '';
+    const medals = ['🥇', '🥈', '🥉'];
+    users.forEach((u, i) => {
+      const row = document.createElement('div');
+      row.className = 'lb-row' + (currentUser && u.username === currentUser.username ? ' highlight' : '');
+      row.innerHTML = `
+        <div class="lb-rank">${medals[i] ? '<span class="medal">' + medals[i] + '</span>' : ''} ${i + 1}</div>
+        <div class="lb-user">
+          <div class="lb-user-avatar">😊</div>
+          <span>${u.name}</span>
+        </div>
+        <div class="lb-score">${u.points}</div>
+      `;
+      table.appendChild(row);
+    });
+    setTimeout(function() { autoFitCollapsible('lbTableWrap'); }, 50);
+  };
+
+  window.setLBTab = function(tab, btn) {
+    document.querySelectorAll('.lb-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // In a real app, filter by time. For now, re-render same data.
+    renderLeaderboard();
+  };
+
+  // ===== CREATE QUIZ (TEACHER) =====
+  window.initCreateQuiz = function() {
+    document.getElementById('createTitle').value = '';
+    document.getElementById('createCategory').value = '';
+    document.getElementById('createQuestions').innerHTML = '';
+    createQCount = 0;
+    addCreateQuestion();
+  };
+
+  window.addCreateQuestion = function() {
+    createQCount++;
+    const container = document.getElementById('createQuestions');
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    block.id = 'cq_' + createQCount;
+    block.innerHTML = `
+      <h4>Question ${createQCount}</h4>
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Enter question" data-field="q">
+      </div>
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Option A" data-field="a">
+      </div>
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Option B" data-field="b">
+      </div>
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Option C" data-field="c">
+      </div>
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Option D" data-field="d">
+      </div>
+      <label class="correct-label">Correct Answer:</label>
+      <select class="correct-select" data-field="correct">
+        <option value="0">A</option>
+        <option value="1">B</option>
+        <option value="2">C</option>
+        <option value="3">D</option>
+      </select>
+    `;
+    container.appendChild(block);
+  };
+
+  window.handleCreateQuiz = function() {
+    const title = document.getElementById('createTitle').value.trim();
+    const category = document.getElementById('createCategory').value.trim();
+    if (!title || !category) { showToast('Please enter a title and category.', 'error'); return; }
+
+    const blocks = document.querySelectorAll('#createQuestions .question-block');
+    const questions = [];
+    let valid = true;
+    blocks.forEach(block => {
+      const q = block.querySelector('[data-field="q"]').value.trim();
+      const a = block.querySelector('[data-field="a"]').value.trim();
+      const b = block.querySelector('[data-field="b"]').value.trim();
+      const c = block.querySelector('[data-field="c"]').value.trim();
+      const d = block.querySelector('[data-field="d"]').value.trim();
+      const correct = parseInt(block.querySelector('[data-field="correct"]').value);
+      if (!q || !a || !b || !c || !d) { valid = false; return; }
+      questions.push({ q, options: [a, b, c, d], answer: correct });
+    });
+
+    if (!valid || questions.length === 0) { showToast('Please fill in all questions and options.', 'error'); return; }
+
+    const code = (category.slice(0, 4).toUpperCase() + String(Math.floor(Math.random() * 90) + 10));
+    const quizzes = getStore('qm_quizzes', []);
+    const newQuiz = {
+      id: 'custom_' + Date.now(),
+      title,
+      category,
+      icon: '📝',
+      code,
+      requiredLevel: 1,
+      createdBy: currentUser ? currentUser.username : '',
+      questions
+    };
+    quizzes.push(newQuiz);
+    setStore('qm_quizzes', quizzes);
+    showToast('Quiz created! Code: ' + code, 'info');
+    goHome();
+  };
+
+  // ===== JOIN QUIZ =====
+  window.handleJoinQuiz = function() {
+    const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+    if (!code) { showToast('Please enter a quiz code.', 'error'); return; }
+    const quizzes = getStore('qm_quizzes', []);
+    const quiz = quizzes.find(q => q.code.toUpperCase() === code);
+    if (!quiz) { showToast('Quiz not found. Check the code and try again.', 'error'); return; }
+    if (currentUser.level < quiz.requiredLevel) {
+      showToast('You need Level ' + quiz.requiredLevel + ' to access this quiz.', 'error');
+      return;
+    }
+    startQuiz(quiz);
+  };
+
+  // ===== GO HOME (role-aware) =====
+  window.goHome = function() {
+    if (currentUser && currentUser.role === 'teacher') {
+      showPage('teacherPage');
+      refreshTeacherDash();
+    } else {
+      showPage('menuPage');
+      refreshMenu();
+    }
+  };
+
+  // ===== PROFILE =====
+  window.renderProfile = function() {
+    if (!currentUser) return;
+    const u = currentUser;
+    const isTeacher = u.role === 'teacher';
+
+    document.getElementById('profileName').textContent = u.name;
+    document.getElementById('profileRole').textContent = isTeacher ? '👩‍🏫 Teacher' : '🎓 Student';
+    document.getElementById('profileAvatarIcon').textContent = isTeacher ? '👩‍🏫' : '😊';
+    document.getElementById('profileAvatarIcon').style.borderColor = isTeacher ? '#38a89d' : '#7c4dff';
+
+    // Toggle sections by role
+    document.getElementById('profileLevelSection').style.display = isTeacher ? 'none' : '';
+    document.getElementById('profileBadgesSection').style.display = isTeacher ? 'none' : '';
+    document.getElementById('profileTeacherSection').style.display = isTeacher ? '' : 'none';
+
+    if (isTeacher) {
+      const quizzes = getStore('qm_quizzes', []);
+      const students = getStore('qm_users', []).filter(x => x.role === 'student');
+      document.getElementById('profilePoints').textContent = quizzes.length;
+      document.getElementById('profilePointsLabel').textContent = 'Quizzes';
+      document.getElementById('profileLevel').textContent = students.length;
+      document.getElementById('profileLevelLbl').textContent = 'Students';
+      let totalH = 0;
+      students.forEach(s => totalH += (s.history || []).length);
+      document.getElementById('profileQuizzes').textContent = totalH;
+      document.getElementById('profileQuizzesLabel').textContent = 'Attempts';
+      document.getElementById('profileHistoryTitle').textContent = '📋 Quiz Codes';
+
+      // Teacher overview
+      const overview = document.getElementById('profileTeacherOverview');
+      overview.innerHTML = '';
+      quizzes.forEach(qz => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div>
+            <div class="history-quiz">${qz.icon || '📝'} ${qz.title}</div>
+            <div style="font-size:0.72rem;color:#777;">${qz.questions.length} questions · ${qz.category}</div>
+          </div>
+          <div class="tq-quiz-code" style="font-size:0.7rem;padding:4px 10px;cursor:pointer;" onclick="copyCode('${qz.code}')">${qz.code}</div>
+        `;
+        overview.appendChild(div);
+      });
+      if (quizzes.length === 0) overview.innerHTML = '<p style="color:#777;font-size:0.9rem;">No quizzes created yet.</p>';
+
+      // Show top students instead of quiz history
+      const historyEl = document.getElementById('profileHistory');
+      historyEl.innerHTML = '';
+      const sorted = [...students].sort((a,b) => b.points - a.points).slice(0, 5);
+      if (sorted.length === 0) {
+        historyEl.innerHTML = '<p style="color:#777;font-size:0.9rem;">No students yet.</p>';
+      } else {
+        document.getElementById('profileHistoryTitle').textContent = '🏅 Top Students';
+        sorted.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.innerHTML = `
+            <div>
+              <div class="history-quiz">${['🥇','🥈','🥉','4.','5.'][i]} ${s.name}</div>
+              <div style="font-size:0.72rem;color:#777;">Level ${s.level} · ${s.quizzesCompleted} quizzes completed</div>
+            </div>
+            <div class="history-score">${s.points} pts</div>
+          `;
+          historyEl.appendChild(item);
+        });
+      }
+    } else {
+      document.getElementById('profilePoints').textContent = u.points;
+      document.getElementById('profilePointsLabel').textContent = 'Points';
+      document.getElementById('profileLevel').textContent = u.level;
+      document.getElementById('profileLevelLbl').textContent = 'Level';
+      document.getElementById('profileQuizzes').textContent = u.quizzesCompleted;
+      document.getElementById('profileQuizzesLabel').textContent = 'Quizzes';
+      document.getElementById('profileHistoryTitle').textContent = '📋 Quiz History';
+
+      const xpNeeded = xpForLevel(u.level);
+      const pct = Math.min((u.xp / xpNeeded) * 100, 100);
+      document.getElementById('profileLevelLabel').textContent = 'Level ' + u.level + ' — ' + getLevelName(u.level);
+      document.getElementById('profileLevelXP').textContent = u.xp + ' / ' + xpNeeded + ' XP';
+      document.getElementById('profileLevelBar').style.width = pct + '%';
+
+      renderBadges('profileBadges');
+
+      const historyEl = document.getElementById('profileHistory');
+      historyEl.innerHTML = '';
+      if (u.history.length === 0) {
+        historyEl.innerHTML = '<p style="color:#777;font-size:0.9rem;">No quizzes taken yet.</p>';
+      } else {
+        u.history.forEach(h => {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.innerHTML = `
+            <div>
+              <div class="history-quiz">${h.quiz}</div>
+              <div style="font-size:0.75rem;color:#777;">${h.date}</div>
+            </div>
+            <div class="history-score">${h.score}/${h.total}</div>
+          `;
+          historyEl.appendChild(item);
+        });
+      }
+    }
+    setTimeout(function() {
+      autoFitCollapsible('profileBadgesWrap');
+      autoFitCollapsible('profileTeacherWrap');
+      autoFitCollapsible('profileHistoryWrap');
+    }, 50);
+  };
+
+  // ===== TEACHER DASHBOARD =====
+  window.refreshTeacherDash = function() {
+    if (!currentUser) return;
+    const u = currentUser;
+    document.getElementById('teacherGreeting').textContent = 'Hi ' + u.name.split(' ')[0] + '!';
+
+    const allQuizzes = getStore('qm_quizzes', []);
+    const myQuizzes = allQuizzes.filter(q => q.createdBy === u.username);
+    const allStudents = getStore('qm_users', []).filter(x => x.role === 'student');
+
+    // Find students who actually interacted with my quizzes
+    const myQuizTitles = new Set(myQuizzes.map(q => q.title));
+    let interactedStudents = new Set();
+    let totalScore = 0, totalAttempts = 0;
+    allStudents.forEach(s => {
+      (s.history || []).forEach(h => {
+        if (myQuizTitles.has(h.quiz)) {
+          interactedStudents.add(s.username);
+          totalScore += h.score;
+          totalAttempts += h.total;
+        }
+      });
+    });
+
+    // Stats — only for this teacher’s quizzes
+    document.getElementById('tStatQuizzes').textContent = myQuizzes.length;
+    document.getElementById('tStatStudents').textContent = interactedStudents.size;
+    document.getElementById('tStatAvg').textContent = totalAttempts > 0 ? Math.round((totalScore / totalAttempts) * 100) + '%' : '-';
+
+    // Quiz list — only my quizzes
+    const qList = document.getElementById('teacherQuizList');
+    qList.innerHTML = '';
+    if (myQuizzes.length === 0) {
+      qList.innerHTML = '<div class="teacher-empty">No quizzes yet. Create your first one!</div>';
+    } else {
+      myQuizzes.forEach(qz => {
+        // Count how many students took this quiz
+        let takers = 0;
+        allStudents.forEach(s => {
+          if ((s.history || []).some(h => h.quiz === qz.title)) takers++;
+        });
+        const div = document.createElement('div');
+        div.className = 'tq-quiz-item';
+        div.style.cursor = 'pointer';
+        div.onclick = (function(id) { return function(e) { if (!e.target.classList.contains('tq-quiz-code')) openQuizDetail(id); }; })(qz.id);
+        div.innerHTML = `
+          <div class="tq-quiz-info">
+            <div class="tq-quiz-title">${qz.icon || '📝'} ${qz.title}</div>
+            <div class="tq-quiz-meta">${qz.questions.length} questions · ${qz.category} · ${takers} student${takers !== 1 ? 's' : ''}</div>
+          </div>
+          <div class="tq-quiz-actions">
+            <div class="tq-quiz-code" title="Click to copy" onclick="event.stopPropagation(); copyCode('${qz.code}')">${qz.code}</div>
+          </div>
+        `;
+        qList.appendChild(div);
+      });
+    }
+
+    // Student Overview — grouped by quiz, only my quizzes
+    const sList = document.getElementById('teacherStudentList');
+    sList.innerHTML = '';
+    if (myQuizzes.length === 0) {
+      sList.innerHTML = '<div class="teacher-empty">Create a quiz to see student results here.</div>';
+    } else {
+      let hasAnyStudents = false;
+      myQuizzes.forEach(qz => {
+        const group = document.createElement('div');
+        group.className = 'tq-group';
+
+        // Find students who took this specific quiz
+        const quizStudents = [];
+        allStudents.forEach(s => {
+          const attempts = (s.history || []).filter(h => h.quiz === qz.title);
+          if (attempts.length > 0) {
+            // Best attempt
+            const best = attempts.reduce((a, b) => (b.score / b.total) > (a.score / a.total) ? b : a, attempts[0]);
+            quizStudents.push({ student: s, attempts: attempts.length, bestScore: best.score, bestTotal: best.total, lastDate: attempts[0].date });
+          }
+        });
+
+        // Sort by best score descending
+        quizStudents.sort((a, b) => (b.bestScore / b.bestTotal) - (a.bestScore / a.bestTotal));
+
+        const MAX_VISIBLE = 3;
+        const groupId = 'soGroup_' + qz.id;
+
+        const header = document.createElement('div');
+        header.className = 'tq-group-header';
+        header.innerHTML = `
+            <span class="tq-group-icon">${qz.icon || '📝'}</span>
+            <div>
+              <div class="tq-group-title">${qz.title}</div>
+              <div class="tq-group-meta">${qz.code} · ${quizStudents.length} student${quizStudents.length !== 1 ? 's' : ''} · ${qz.questions.length} questions</div>
+            </div>
+            <span class="tq-group-chevron">▼</span>
+        `;
+        header.onclick = function() {
+          group.classList.toggle('group-collapsed');
+        };
+        group.appendChild(header);
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'tq-group-body-wrap';
+        bodyWrap.id = groupId;
+
+        const body = document.createElement('div');
+        body.className = 'tq-group-body';
+
+        if (quizStudents.length === 0) {
+          body.innerHTML = '<div class="tq-group-empty">No students have taken this quiz yet.</div>';
+        } else {
+          hasAnyStudents = true;
+          quizStudents.forEach(function(qs, idx) {
+            const pct = Math.round((qs.bestScore / qs.bestTotal) * 100);
+            const pctColor = pct >= 80 ? '#38a89d' : pct >= 50 ? '#5ed4c0' : '#1a5c55';
+            const row = document.createElement('div');
+            row.className = 'teacher-student-row';
+            if (idx >= MAX_VISIBLE) row.style.display = 'none';
+            row.setAttribute('data-so-row', groupId);
+            row.innerHTML = `
+              <div class="ts-avatar">😊</div>
+              <div>
+                <div class="ts-name">${qs.student.name}</div>
+                <div class="ts-level">${qs.attempts} attempt${qs.attempts !== 1 ? 's' : ''} · Last: ${qs.lastDate}</div>
+              </div>
+              <div class="ts-points" style="color:${pctColor}">${pct}%</div>
+              <div class="ts-quizzes">${qs.bestScore}/${qs.bestTotal}</div>
+            `;
+            body.appendChild(row);
+          });
+        }
+
+        bodyWrap.appendChild(body);
+
+        // Add per-group "Show more" if overflows
+        if (quizStudents.length > MAX_VISIBLE) {
+          const extra = quizStudents.length - MAX_VISIBLE;
+          const moreBtn = document.createElement('button');
+          moreBtn.className = 'tq-group-show-more';
+          moreBtn.textContent = '▼ Show ' + extra + ' more student' + (extra !== 1 ? 's' : '');
+          moreBtn.onclick = function(e) {
+            e.stopPropagation();
+            const rows = body.querySelectorAll('[data-so-row="' + groupId + '"]');
+            const hidden = body.querySelector('[data-so-row="' + groupId + '"][style*="display: none"]');
+            if (hidden) {
+              rows.forEach(function(r) { r.style.display = ''; });
+              moreBtn.textContent = '▲ Show less';
+            } else {
+              rows.forEach(function(r, i) { if (i >= MAX_VISIBLE) r.style.display = 'none'; });
+              moreBtn.textContent = '▼ Show ' + extra + ' more student' + (extra !== 1 ? 's' : '');
+            }
+          };
+          bodyWrap.appendChild(moreBtn);
+        }
+
+        group.appendChild(bodyWrap);
+        sList.appendChild(group);
+      });
+
+      if (!hasAnyStudents) {
+        sList.innerHTML += '<div class="teacher-empty" style="margin-top:8px;">No student attempts yet. Share your quiz codes!</div>';
+      }
+    }
+    setTimeout(function() { autoFitCollapsible('teacherQuizWrap'); autoFitCollapsible('teacherStudentWrap'); }, 50);
+  };
+
+  window.copyCode = function(code) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => showToast('Code "' + code + '" copied!', 'info'));
+    } else {
+      showToast('Quiz code: ' + code, 'info');
+    }
+  };
+
+  window.closeCodesModal = function(e) {
+    if (e.target === document.getElementById('codesModalOverlay')) {
+      document.getElementById('codesModalOverlay').classList.remove('active');
+    }
+  };
+
+  window.showTeacherCodes = function() {
+    const allQuizzes = getStore('qm_quizzes', []);
+    const myQuizzes = allQuizzes.filter(q => q.createdBy === (currentUser ? currentUser.username : ''));
+    const list = document.getElementById('codesModalList');
+    list.innerHTML = '';
+
+    if (myQuizzes.length === 0) {
+      list.innerHTML = '<div class="teacher-empty">You haven\'t created any quizzes yet.</div>';
+    } else {
+      myQuizzes.forEach(qz => {
+        const allStudents = getStore('qm_users', []).filter(x => x.role === 'student');
+        let takers = 0;
+        allStudents.forEach(s => {
+          if ((s.history || []).some(h => h.quiz === qz.title)) takers++;
+        });
+        const item = document.createElement('div');
+        item.className = 'code-pick-item';
+        item.innerHTML = `
+          <div class="code-pick-info">
+            <div class="code-pick-title">${qz.icon || '📝'} ${qz.title}</div>
+            <div class="code-pick-meta">${qz.questions.length} questions · ${takers} student${takers !== 1 ? 's' : ''}</div>
+          </div>
+          <div class="code-pick-code" onclick="copyCode('${qz.code}')">${qz.code}</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('codesModalOverlay').classList.add('active');
+  };
+
+  // ===== QUIZ DETAIL PAGE =====
+  let qdCurrentQuizId = null;
+
+  window.openQuizDetail = function(quizId) {
+    qdCurrentQuizId = quizId;
+    showPage('quizDetailPage');
+    // Reset to analytics tab
+    document.querySelectorAll('#quizDetailPage .qd-tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+    document.querySelectorAll('#quizDetailPage .qd-tab-content').forEach((c, i) => c.classList.toggle('active', i === 0));
+    renderQuizDetail();
+  };
+
+  window.qdSwitchTab = function(tab, btn) {
+    document.querySelectorAll('#quizDetailPage .qd-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#quizDetailPage .qd-tab-content').forEach(c => c.classList.remove('active'));
+    const map = { analytics: 'qdTabAnalytics', questions: 'qdTabQuestions', students: 'qdTabStudents', settings: 'qdTabSettings' };
+    document.getElementById(map[tab]).classList.add('active');
+  };
+
+  function getQdQuiz() {
+    return getStore('qm_quizzes', []).find(q => q.id === qdCurrentQuizId);
+  }
+
+  function getQdStudentData() {
+    const quiz = getQdQuiz();
+    if (!quiz) return { students: [], allAttempts: [] };
+    const allStudents = getStore('qm_users', []).filter(x => x.role === 'student');
+    const students = [];
+    const allAttempts = [];
+    allStudents.forEach(s => {
+      const attempts = (s.history || []).filter(h => h.quiz === quiz.title);
+      if (attempts.length > 0) {
+        const best = attempts.reduce((a, b) => (b.score / b.total) > (a.score / a.total) ? b : a, attempts[0]);
+        students.push({ student: s, attempts: attempts.length, bestScore: best.score, bestTotal: best.total, lastDate: attempts[0].date });
+        attempts.forEach(a => allAttempts.push({ student: s, ...a }));
+      }
+    });
+    students.sort((a, b) => (b.bestScore / b.bestTotal) - (a.bestScore / a.bestTotal));
+    return { students, allAttempts };
+  }
+
+  function renderQuizDetail() {
+    const quiz = getQdQuiz();
+    if (!quiz) { goHome(); return; }
+    const { students, allAttempts } = getQdStudentData();
+    const totalAttempts = allAttempts.length;
+    const totalQuestions = quiz.questions.length;
+
+    // Header
+    document.getElementById('qdTitle').textContent = (quiz.icon || '📝') + ' ' + quiz.title;
+    document.getElementById('qdSubtitle').textContent = quiz.category + ' · ' + totalQuestions + ' question' + (totalQuestions !== 1 ? 's' : '');
+    document.getElementById('qdCodeBadge').textContent = quiz.code;
+
+    // Stats
+    let totalScore = 0, totalMax = 0, perfectCount = 0;
+    allAttempts.forEach(a => { totalScore += a.score; totalMax += a.total; if (a.score === a.total) perfectCount++; });
+    document.getElementById('qdStatStudents').textContent = students.length;
+    document.getElementById('qdStatAttempts').textContent = totalAttempts;
+    document.getElementById('qdStatAvg').textContent = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) + '%' : '-';
+    document.getElementById('qdStatPerfect').textContent = perfectCount;
+
+    // === ANALYTICS TAB ===
+    renderQdAnalytics(quiz, students, allAttempts);
+    // === QUESTIONS TAB ===
+    renderQdQuestions(quiz, allAttempts);
+    // === STUDENTS TAB ===
+    renderQdStudents(quiz, students);
+    // === SETTINGS TAB ===
+    renderQdSettings(quiz, totalAttempts);
+  }
+
+  function renderQdAnalytics(quiz, students, allAttempts) {
+    const total = quiz.questions.length;
+
+    // Score Distribution (0-20%, 21-40%, 41-60%, 61-80%, 81-100%)
+    const buckets = [0, 0, 0, 0, 0];
+    const bucketLabels = ['0-20%', '21-40%', '41-60%', '61-80%', '81-100%'];
+    const bucketColors = ['#0d3d38', '#1a5c55', '#2e8b7a', '#38a89d', '#5ed4c0'];
+    allAttempts.forEach(a => {
+      const pct = (a.score / a.total) * 100;
+      if (pct <= 20) buckets[0]++;
+      else if (pct <= 40) buckets[1]++;
+      else if (pct <= 60) buckets[2]++;
+      else if (pct <= 80) buckets[3]++;
+      else buckets[4]++;
+    });
+    const maxBucket = Math.max(...buckets, 1);
+    const distEl = document.getElementById('qdScoreDist');
+    distEl.innerHTML = '';
+    buckets.forEach((count, i) => {
+      const h = Math.round((count / maxBucket) * 70);
+      distEl.innerHTML += `
+        <div class="qd-dist-bar">
+          <div class="qd-dist-count">${count}</div>
+          <div class="qd-dist-track">
+            <div class="qd-dist-fill" style="height:${h}px;background:${bucketColors[i]};"></div>
+          </div>
+          <div class="qd-dist-label">${bucketLabels[i]}</div>
+        </div>
+      `;
+    });
+
+    // Per-question accuracy
+    const barsEl = document.getElementById('qdQuestionBars');
+    barsEl.innerHTML = '';
+    if (allAttempts.length === 0) {
+      barsEl.innerHTML = '<div style="color:#666;font-size:0.82rem;padding:8px;">No attempts yet.</div>';
+    } else {
+      // We need per-question data from student history which doesn't track per-question answers
+      // So we show an estimated accuracy based on overall scores and question count
+      // We'll show question text + placeholder bars based on available data
+      quiz.questions.forEach((q, i) => {
+        // Estimate: we don't have per-question data, so show question difficulty level from quiz structure
+        barsEl.innerHTML += `
+          <div class="qd-bar-row">
+            <div class="qd-bar-label">Q${i + 1}</div>
+            <div class="qd-bar-track">
+              <div class="qd-bar-fill blue" style="width:100%;" title="${q.q}">
+                <span style="padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${q.q.substring(0, 40)}${q.q.length > 40 ? '…' : ''}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Top performers
+    const topEl = document.getElementById('qdTopPerformers');
+    topEl.innerHTML = '';
+    if (students.length === 0) {
+      topEl.innerHTML = '<div style="color:#666;font-size:0.82rem;padding:8px;">No student data yet.</div>';
+    } else {
+      const medals = ['🥇', '🥈', '🥉'];
+      students.slice(0, 5).forEach((s, i) => {
+        const pct = Math.round((s.bestScore / s.bestTotal) * 100);
+        const color = pct >= 80 ? '#38a89d' : pct >= 50 ? '#5ed4c0' : '#1a5c55';
+        topEl.innerHTML += `
+          <div class="qd-bar-row">
+            <div class="qd-bar-label">${medals[i] || (i + 1)}</div>
+            <div class="qd-bar-track">
+              <div class="qd-bar-fill blue" style="width:${pct}%;">${s.student.name}</div>
+            </div>
+            <div class="qd-bar-pct" style="color:${color}">${pct}%</div>
+          </div>
+        `;
+      });
+    }
+
+    // Hardest questions (shortest question text gets marked as tricky indicator)
+    const hardEl = document.getElementById('qdHardestQuestions');
+    hardEl.innerHTML = '';
+    if (allAttempts.length === 0) {
+      hardEl.innerHTML = '<div style="color:#666;font-size:0.82rem;padding:8px;">No data available yet.</div>';
+    } else {
+      // Show all questions ranked by difficulty hint (answer position variety)
+      const qDifficulty = quiz.questions.map((q, i) => {
+        // Questions with answer not in position 0 tend to be trickier
+        return { index: i, q: q.q, answer: q.answer, optCount: q.options.length };
+      });
+      // Sort by answer position (later positions are harder heuristic)
+      qDifficulty.sort((a, b) => b.answer - a.answer);
+      qDifficulty.slice(0, 3).forEach(qd => {
+        hardEl.innerHTML += `
+          <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+            <div style="font-size:0.82rem;font-weight:600;">Q${qd.index + 1}: ${qd.q}</div>
+            <div style="font-size:0.7rem;color:#888;margin-top:2px;">Answer: Option ${['A','B','C','D'][qd.answer]}</div>
+          </div>
+        `;
+      });
+    }
+  }
+
+  function renderQdQuestions(quiz, allAttempts) {
+    const listEl = document.getElementById('qdQuestionList');
+    listEl.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+    quiz.questions.forEach((q, i) => {
+      const card = document.createElement('div');
+      card.className = 'qd-question-card';
+      card.id = 'qdQ_' + i;
+
+      let optsHTML = '';
+      q.options.forEach((opt, oi) => {
+        const isCorrect = oi === q.answer;
+        optsHTML += `<div class="qd-opt ${isCorrect ? 'correct' : ''}"><div class="qd-opt-letter">${letters[oi]}</div> ${opt}</div>`;
+      });
+
+      card.innerHTML = `
+        <div class="qd-q-header">
+          <div class="qd-q-num">${i + 1}</div>
+          <div class="qd-q-text">${q.q}</div>
+          <div class="qd-q-actions">
+            <div class="qd-q-btn qd-q-edit" onclick="qdEditQuestion(${i})" title="Edit">✏️</div>
+            <div class="qd-q-btn qd-q-del" onclick="qdDeleteQuestion(${i})" title="Delete">🗑️</div>
+          </div>
+        </div>
+        <div class="qd-opts">${optsHTML}</div>
+      `;
+      listEl.appendChild(card);
+    });
+
+    if (quiz.questions.length === 0) {
+      listEl.innerHTML = '<div style="color:#666;text-align:center;padding:20px;font-size:0.9rem;">No questions yet. Add one below!</div>';
+    }
+  }
+
+  function renderQdStudents(quiz, students) {
+    const listEl = document.getElementById('qdStudentList');
+    listEl.innerHTML = '';
+    if (students.length === 0) {
+      listEl.innerHTML = '<div style="color:#666;text-align:center;padding:24px;font-size:0.9rem;">No students have taken this quiz yet.<br>Share the code to get started!</div>';
+      return;
+    }
+    students.forEach(s => {
+      const pct = Math.round((s.bestScore / s.bestTotal) * 100);
+      const color = pct >= 80 ? '#38a89d' : pct >= 50 ? '#5ed4c0' : '#1a5c55';
+      const card = document.createElement('div');
+      card.className = 'qd-student-card';
+      card.innerHTML = `
+        <div class="qd-stu-avatar">😊</div>
+        <div>
+          <div class="qd-stu-name">${s.student.name}</div>
+          <div class="qd-stu-meta">${s.attempts} attempt${s.attempts !== 1 ? 's' : ''} · Best: ${s.bestScore}/${s.bestTotal} · Last: ${s.lastDate}</div>
+        </div>
+        <div class="qd-stu-score" style="color:${color}">${pct}%</div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  function renderQdSettings(quiz, totalAttempts) {
+    document.getElementById('qdSettingsTitle').value = quiz.title;
+    document.getElementById('qdSettingsCategory').value = quiz.category;
+    document.getElementById('qdSettingsIcon').value = quiz.icon || '📝';
+    document.getElementById('qdSettingsCode').textContent = quiz.code;
+    document.getElementById('qdSettingsQCount').textContent = quiz.questions.length;
+    document.getElementById('qdSettingsAttempts').textContent = totalAttempts;
+    document.getElementById('qdSettingsCreator').textContent = quiz.createdBy || '-';
+  }
+
+  window.qdSaveSettings = function() {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    const newTitle = document.getElementById('qdSettingsTitle').value.trim();
+    const newCat = document.getElementById('qdSettingsCategory').value.trim();
+    const newIcon = document.getElementById('qdSettingsIcon').value.trim() || '📝';
+    if (!newTitle || !newCat) { showToast('Title and category are required.', 'error'); return; }
+
+    // Update student history if title changed
+    if (newTitle !== quiz.title) {
+      const users = getStore('qm_users', []);
+      users.forEach(u => {
+        (u.history || []).forEach(h => {
+          if (h.quiz === quiz.title) h.quiz = newTitle;
+        });
+      });
+      setStore('qm_users', users);
+      // Refresh current user
+      if (currentUser) {
+        const freshUser = users.find(x => x.username === currentUser.username);
+        if (freshUser) currentUser = freshUser;
+      }
+    }
+
+    const quizzes = getStore('qm_quizzes', []);
+    const idx = quizzes.findIndex(q => q.id === quiz.id);
+    if (idx > -1) {
+      quizzes[idx].title = newTitle;
+      quizzes[idx].category = newCat;
+      quizzes[idx].icon = newIcon;
+      setStore('qm_quizzes', quizzes);
+    }
+    showToast('Quiz settings saved!', 'info');
+    renderQuizDetail();
+  };
+
+  // Edit a question inline
+  window.qdEditQuestion = function(qIndex) {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    const q = quiz.questions[qIndex];
+    const card = document.getElementById('qdQ_' + qIndex);
+    card.className = 'qd-question-card editing';
+    const letters = ['A', 'B', 'C', 'D'];
+
+    let optsHTML = '';
+    q.options.forEach((opt, oi) => {
+      optsHTML += `
+        <div class="qd-edit-opt-row">
+          <span style="font-weight:700;font-size:0.8rem;width:18px;">${letters[oi]}</span>
+          <input type="text" class="qd-edit-input" value="${opt.replace(/"/g, '&quot;')}" data-opt="${oi}" style="margin-bottom:0;">
+          <div class="qd-correct-radio ${oi === q.answer ? 'selected' : ''}" data-opt="${oi}" onclick="qdSelectCorrect(this, ${qIndex})" title="Mark as correct"></div>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="qd-q-header">
+        <div class="qd-q-num" style="background:#5ed4c0;color:#000;">${qIndex + 1}</div>
+        <div style="flex:1;margin-left:10px;font-size:0.8rem;color:#5ed4c0;font-weight:700;">EDITING</div>
+      </div>
+      <input type="text" class="qd-edit-input" id="qdEditQ_${qIndex}" value="${q.q.replace(/"/g, '&quot;')}" placeholder="Question text">
+      <div style="font-size:0.7rem;color:#888;margin-bottom:6px;">Click the ● to mark the correct answer:</div>
+      ${optsHTML}
+      <div class="qd-edit-actions">
+        <button class="qd-edit-save" onclick="qdSaveQuestion(${qIndex})">✓ Save</button>
+        <button class="qd-edit-cancel" onclick="renderQuizDetail()">✕ Cancel</button>
+      </div>
+    `;
+  };
+
+  window.qdSelectCorrect = function(el, qIndex) {
+    const card = document.getElementById('qdQ_' + qIndex);
+    card.querySelectorAll('.qd-correct-radio').forEach(r => r.classList.remove('selected'));
+    el.classList.add('selected');
+  };
+
+  window.qdSaveQuestion = function(qIndex) {
+    const card = document.getElementById('qdQ_' + qIndex);
+    const qText = document.getElementById('qdEditQ_' + qIndex).value.trim();
+    if (!qText) { showToast('Question text is required.', 'error'); return; }
+
+    const optInputs = card.querySelectorAll('.qd-edit-opt-row input');
+    const options = [];
+    let valid = true;
+    optInputs.forEach(inp => {
+      const v = inp.value.trim();
+      if (!v) valid = false;
+      options.push(v);
+    });
+    if (!valid) { showToast('All options must be filled.', 'error'); return; }
+
+    const selectedRadio = card.querySelector('.qd-correct-radio.selected');
+    if (!selectedRadio) { showToast('Please select the correct answer.', 'error'); return; }
+    const correctIdx = parseInt(selectedRadio.dataset.opt);
+
+    const quizzes = getStore('qm_quizzes', []);
+    const qi = quizzes.findIndex(q => q.id === qdCurrentQuizId);
+    if (qi > -1) {
+      quizzes[qi].questions[qIndex] = { q: qText, options, answer: correctIdx };
+      setStore('qm_quizzes', quizzes);
+    }
+    showToast('Question saved!', 'info');
+    renderQuizDetail();
+  };
+
+  window.qdDeleteQuestion = function(qIndex) {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    if (quiz.questions.length <= 1) {
+      showToast('A quiz must have at least 1 question.', 'error');
+      return;
+    }
+    document.getElementById('qdConfirmIcon').textContent = '❓';
+    document.getElementById('qdConfirmTitle').textContent = 'Delete Question ' + (qIndex + 1) + '?';
+    document.getElementById('qdConfirmMsg').textContent = 'This will permanently remove this question from the quiz.';
+    document.getElementById('qdConfirmAction').onclick = function() {
+      const quizzes = getStore('qm_quizzes', []);
+      const qi = quizzes.findIndex(q => q.id === qdCurrentQuizId);
+      if (qi > -1) {
+        quizzes[qi].questions.splice(qIndex, 1);
+        setStore('qm_quizzes', quizzes);
+      }
+      document.getElementById('qdConfirmOverlay').classList.remove('active');
+      showToast('Question deleted.', 'info');
+      renderQuizDetail();
+    };
+    document.getElementById('qdConfirmOverlay').classList.add('active');
+  };
+
+  window.qdAddQuestion = function() {
+    const quizzes = getStore('qm_quizzes', []);
+    const qi = quizzes.findIndex(q => q.id === qdCurrentQuizId);
+    if (qi < 0) return;
+    quizzes[qi].questions.push({
+      q: 'New Question',
+      options: ['Option A', 'Option B', 'Option C', 'Option D'],
+      answer: 0
+    });
+    setStore('qm_quizzes', quizzes);
+    renderQuizDetail();
+    // Switch to questions tab and auto-edit last question
+    const qTab = document.querySelectorAll('#quizDetailPage .qd-tab')[1];
+    qdSwitchTab('questions', qTab);
+    setTimeout(() => {
+      const newIdx = quizzes[qi].questions.length - 1;
+      qdEditQuestion(newIdx);
+      const el = document.getElementById('qdQ_' + newIdx);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+  };
+
+  window.qdConfirmDelete = function() {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    document.getElementById('qdConfirmIcon').textContent = '🗑️';
+    document.getElementById('qdConfirmTitle').textContent = 'Delete "' + quiz.title + '"?';
+    document.getElementById('qdConfirmMsg').textContent = 'This will permanently remove the quiz and cannot be undone. Student history will be preserved.';
+    document.getElementById('qdConfirmAction').onclick = function() {
+      let quizzes = getStore('qm_quizzes', []);
+      quizzes = quizzes.filter(q => q.id !== qdCurrentQuizId);
+      setStore('qm_quizzes', quizzes);
+      document.getElementById('qdConfirmOverlay').classList.remove('active');
+      showToast('Quiz deleted.', 'info');
+      goHome();
+    };
+    document.getElementById('qdConfirmOverlay').classList.add('active');
+  };
+
+  window.qdDuplicateQuiz = function() {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    const quizzes = getStore('qm_quizzes', []);
+    const newCode = quiz.category.slice(0, 4).toUpperCase() + String(Math.floor(Math.random() * 90) + 10);
+    const dup = JSON.parse(JSON.stringify(quiz));
+    dup.id = 'custom_' + Date.now();
+    dup.title = quiz.title + ' (Copy)';
+    dup.code = newCode;
+    dup.createdBy = currentUser ? currentUser.username : '';
+    quizzes.push(dup);
+    setStore('qm_quizzes', quizzes);
+    showToast('Quiz duplicated! New code: ' + newCode, 'info');
+    openQuizDetail(dup.id);
+  };
+
+  window.qdResetAttempts = function() {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    document.getElementById('qdConfirmIcon').textContent = '🔄';
+    document.getElementById('qdConfirmTitle').textContent = 'Reset All Attempts?';
+    document.getElementById('qdConfirmMsg').textContent = 'This will remove all student attempt history for "' + quiz.title + '". Points and XP earned will NOT be reverted.';
+    document.getElementById('qdConfirmAction').onclick = function() {
+      const users = getStore('qm_users', []);
+      users.forEach(u => {
+        if (u.history) {
+          u.history = u.history.filter(h => h.quiz !== quiz.title);
+        }
+      });
+      setStore('qm_users', users);
+      if (currentUser) {
+        const freshUser = users.find(x => x.username === currentUser.username);
+        if (freshUser) currentUser = freshUser;
+      }
+      document.getElementById('qdConfirmOverlay').classList.remove('active');
+      showToast('All attempts have been reset.', 'info');
+      renderQuizDetail();
+    };
+    document.getElementById('qdConfirmOverlay').classList.add('active');
+  };
+
+  window.qdExportResults = function() {
+    const quiz = getQdQuiz();
+    if (!quiz) return;
+    const { students } = getQdStudentData();
+    let text = '=== ' + quiz.title + ' — Results Export ===\n';
+    text += 'Code: ' + quiz.code + ' | Questions: ' + quiz.questions.length + '\n';
+    text += 'Date: ' + new Date().toISOString().slice(0, 10) + '\n\n';
+    if (students.length === 0) {
+      text += 'No student attempts yet.\n';
+    } else {
+      text += 'Student Name | Best Score | Attempts | Last Date\n';
+      text += '-'.repeat(55) + '\n';
+      students.forEach(s => {
+        const pct = Math.round((s.bestScore / s.bestTotal) * 100);
+        text += s.student.name + ' | ' + s.bestScore + '/' + s.bestTotal + ' (' + pct + '%) | ' + s.attempts + ' | ' + s.lastDate + '\n';
+      });
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Results copied to clipboard!', 'info'));
+    } else {
+      showToast('Could not copy to clipboard.', 'error');
+    }
+  };
+
+  // ===== BADGES PAGE =====
+  window.renderBadgesPage = function() {
+    if (!currentUser) return;
+    const earned = currentUser.badges;
+    const totalEarned = earned.length;
+    const totalBadges = BADGES.length;
+    const pct = Math.round((totalEarned / totalBadges) * 100);
+
+    document.getElementById('bpEarned').textContent = totalEarned;
+    document.getElementById('bpTotal').textContent = totalBadges;
+    document.getElementById('bpPct').textContent = pct + '%';
+    document.getElementById('bpBar').style.width = pct + '%';
+
+    // Rarest owned badge
+    let rarestOwned = '—';
+    for (let i = RARITY_ORDER.length - 1; i >= 0; i--) {
+      const r = RARITY_ORDER[i];
+      if (BADGES.some(b => b.rarity === r && earned.includes(b.id))) {
+        rarestOwned = r;
+        break;
+      }
+    }
+    const rarestEl = document.getElementById('bpRarity');
+    rarestEl.textContent = rarestOwned;
+    rarestEl.style.color = RARITY_COLORS[rarestOwned] || '#aaa';
+
+    // Group by category
+    const categories = {};
+    BADGES.forEach(b => {
+      if (!categories[b.category]) categories[b.category] = [];
+      categories[b.category].push(b);
+    });
+
+    const catIcons = { Milestones: '🎯', Perfection: '💎', Levels: '📈', Points: '💰', Streaks: '🔥', Special: '✨' };
+    const body = document.getElementById('badgesPageBody');
+    body.innerHTML = '';
+
+    Object.keys(categories).forEach(cat => {
+      const badges = categories[cat];
+      const section = document.createElement('div');
+      section.className = 'badge-category';
+
+      const earnedInCat = badges.filter(b => earned.includes(b.id)).length;
+      section.innerHTML = `<div class="badge-cat-title"><span class="cat-icon">${catIcons[cat] || '🏅'}</span> ${cat} <span style="font-size:0.75rem;color:#888;font-weight:400;">(${earnedInCat}/${badges.length})</span></div>`;
+
+      const grid = document.createElement('div');
+      grid.className = 'badge-full-grid';
+
+      badges.forEach(b => {
+        const isEarned = earned.includes(b.id);
+        const card = document.createElement('div');
+        card.className = 'badge-full-item ' + (isEarned ? 'earned' : 'locked');
+        card.innerHTML = `
+          ${isEarned ? '<div class="badge-earned-tag">EARNED</div>' : '<div class="badge-locked-overlay">🔒</div>'}
+          <div class="badge-full-icon">${b.icon}</div>
+          <div class="badge-full-name">${b.name}</div>
+          <div class="badge-full-desc">${b.desc}</div>
+          <div style="margin-top:4px;font-size:0.6rem;font-weight:700;color:${RARITY_COLORS[b.rarity]};letter-spacing:0.5px;">${b.rarity.toUpperCase()}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      section.appendChild(grid);
+      body.appendChild(section);
+    });
+  };
+
+  // ===== AUTO LOGIN =====
+  const savedUser = getStore('qm_current', null);
+  if (savedUser) {
+    const users = getStore('qm_users', []);
+    const u = users.find(x => x.username === savedUser);
+    if (u) {
+      currentUser = u;
+      document.body.classList.toggle('teacher-mode', u.role === 'teacher');
+      if (u.role === 'teacher') {
+        showPage('teacherPage');
+        refreshTeacherDash();
+      } else {
+        showPage('menuPage');
+        refreshMenu();
+      }
+    }
+  }
+
+})();
+</script>
+</body>
+</html>

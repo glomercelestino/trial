@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizMaster — Figma Export (All Screens)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #111;
+    color: #888;
+    padding: 40px;
+  }
+  h1 {
+    text-align: center;
+    color: #fff;
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 40px;
+    font-size: 0.9rem;
+  }
+  .section-title {
+    font-size: 1.3rem;
+    color: #b388ff;
+    margin: 40px 0 24px;
+    padding-left: 10px;
+    border-left: 4px solid #7c4dff;
+  }
+  .section-title.teacher { color: #80cbc4; border-left-color: #38a89d; }
+  .screens-row {
+    display: flex;
+    gap: 32px;
+    overflow-x: auto;
+    padding-bottom: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .screen-wrapper {
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .screen-label {
+    font-size: 0.8rem;
+    color: #999;
+    margin-bottom: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .phone-frame {
+    width: 375px;
+    height: 812px;
+    border-radius: 40px;
+    overflow: hidden;
+    border: 3px solid #333;
+    position: relative;
+    background: #000;
+  }
+  .phone-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  .instructions {
+    max-width: 800px;
+    margin: 60px auto 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 16px;
+    padding: 30px;
+    line-height: 1.8;
+    color: #aaa;
+  }
+  .instructions h2 { color: #fff; margin-bottom: 16px; }
+  .instructions ol { padding-left: 20px; }
+  .instructions li { margin-bottom: 8px; }
+  .instructions code {
+    background: rgba(124,77,255,0.2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: #b388ff;
+    font-size: 0.9em;
+  }
+  .instructions a { color: #7c4dff; }
+</style>
+</head>
+<body>
+
+<h1>🎯 QuizMaster — Screen Export</h1>
+<p class="subtitle">All screens rendered at 375×812 (iPhone viewport) for Figma import</p>
+
+<div class="section-title">🎓 Student Flow</div>
+<div class="screens-row" id="studentScreens"></div>
+
+<div class="section-title teacher">👩‍🏫 Teacher Flow</div>
+<div class="screens-row" id="teacherScreens"></div>
+
+<div class="instructions">
+  <h2>📋 How to Import into Figma</h2>
+  <ol>
+    <li><strong>Option A — html.to.design plugin (Best):</strong>
+      <br>Install the <a href="https://www.figma.com/community/plugin/1159123024924461424" target="_blank">html.to.design</a> plugin in Figma.
+      <br>Serve this file locally: open a terminal, <code>cd</code> to the folder, and run:
+      <br><code>python -m http.server 8080</code> or <code>npx serve .</code>
+      <br>Then in the plugin, paste <code>http://localhost:8080/figma-export.html</code> to import all frames.
+    </li>
+    <li><strong>Option B — Screenshots:</strong>
+      <br>Open <code>index.html</code> in Chrome, use DevTools (F12) → Toggle Device Toolbar (Ctrl+Shift+M).
+      <br>Set viewport to 375×812. Navigate to each page and take a screenshot (Ctrl+Shift+P → "Capture full size screenshot").
+      <br>Import screenshots into Figma as image fills or frames.
+    </li>
+    <li><strong>Option C — Direct page capture:</strong>
+      <br>Right-click each phone frame below → "Open frame in new tab" to see the page standalone.
+      <br>Use the html.to.design plugin on each individual page URL.
+    </li>
+  </ol>
+  <p style="margin-top:16px;color:#666;">💡 <strong>Tip:</strong> For the best result with html.to.design, serve the original <code>index.html</code> locally and capture each page one at a time by navigating to it.</p>
+</div>
+
+<script>
+const studentPages = [
+  { label: 'Login', page: 'loginPage', setup: '' },
+  { label: 'Register', page: 'registerPage', setup: '' },
+  { label: 'Home / Menu', page: 'menuPage', setup: 'student' },
+  { label: 'Badges', page: 'badgesPage', setup: 'student' },
+  { label: 'Leaderboard', page: 'leaderboardPage', setup: 'student' },
+  { label: 'Quiz (In Progress)', page: 'quizPage', setup: 'student' },
+  { label: 'Score / Results', page: 'scorePage', setup: 'student' },
+  { label: 'Join Quiz', page: 'joinPage', setup: 'student' },
+  { label: 'Profile (Student)', page: 'profilePage', setup: 'student' },
+];
+
+const teacherPages = [
+  { label: 'Teacher Dashboard', page: 'teacherPage', setup: 'teacher' },
+  { label: 'Create Quiz', page: 'createPage', setup: 'teacher' },
+  { label: 'Quiz Detail', page: 'quizDetailPage', setup: 'teacher' },
+  { label: 'Leaderboard (Teacher)', page: 'leaderboardPage', setup: 'teacher' },
+  { label: 'Profile (Teacher)', page: 'profilePage', setup: 'teacher' },
+];
+
+function createScreenCard(item, container) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'screen-wrapper';
+
+  const label = document.createElement('div');
+  label.className = 'screen-label';
+  label.textContent = item.label;
+
+  const frame = document.createElement('div');
+  frame.className = 'phone-frame';
+
+  const iframe = document.createElement('iframe');
+  // We load the main index.html and use postMessage to navigate
+  iframe.src = 'index.html';
+  iframe.setAttribute('loading', 'lazy');
+
+  iframe.addEventListener('load', () => {
+    try {
+      const iWin = iframe.contentWindow;
+      const iDoc = iframe.contentDocument;
+
+      // Force show specific page
+      if (item.setup === 'student' || item.setup === 'teacher') {
+        // Login as appropriate user to populate data
+        const loginUser = item.setup === 'teacher' ? 'teacher1' : 'alexa_nabor';
+        const loginPass = item.setup === 'teacher' ? 'teach123' : 'pass123';
+
+        // Set login fields and trigger login
+        const userInput = iDoc.getElementById('loginUser');
+        const passInput = iDoc.getElementById('loginPass');
+        if (userInput && passInput) {
+          userInput.value = loginUser;
+          passInput.value = loginPass;
+          // Trigger login
+          if (iWin.handleLogin) {
+            iWin.handleLogin();
+          } else {
+            iDoc.querySelector('.auth-btn').click();
+          }
+        }
+
+        // After a short delay, navigate to the target page
+        setTimeout(() => {
+          if (iWin.showPage) {
+            iWin.showPage(item.page);
+            // Trigger page-specific render functions
+            switch(item.page) {
+              case 'menuPage': if(iWin.refreshMenu) iWin.refreshMenu(); break;
+              case 'badgesPage': if(iWin.renderBadgesPage) iWin.renderBadgesPage(); break;
+              case 'leaderboardPage': if(iWin.renderLeaderboard) iWin.renderLeaderboard(); break;
+              case 'teacherPage': if(iWin.refreshTeacherDash) iWin.refreshTeacherDash(); break;
+              case 'profilePage': if(iWin.renderProfile) iWin.renderProfile(); break;
+              case 'createPage': if(iWin.initCreateQuiz) iWin.initCreateQuiz(); break;
+              case 'quizDetailPage':
+                // Show first quiz
+                if(iWin.openQuizDetail) {
+                  const quizzes = JSON.parse(localStorage.getItem('qm_quizzes') || '[]');
+                  if(quizzes.length) iWin.openQuizDetail(quizzes[0].id);
+                }
+                break;
+              case 'quizPage':
+                // Simulate a quiz in progress
+                if(iWin.startQuiz) {
+                  const quizzes = JSON.parse(localStorage.getItem('qm_quizzes') || '[]');
+                  if(quizzes.length) iWin.startQuiz(quizzes[0].id);
+                }
+                break;
+              case 'scorePage':
+                // Show a mock score
+                iWin.showPage('scorePage');
+                const scoreVal = iDoc.getElementById('scoreValue');
+                if(scoreVal) scoreVal.textContent = '85';
+                const correct = iDoc.getElementById('scoreCorrect');
+                if(correct) correct.textContent = '17';
+                const wrong = iDoc.getElementById('scoreWrong');
+                if(wrong) wrong.textContent = '3';
+                const xp = iDoc.getElementById('scoreXP');
+                if(xp) xp.textContent = '+170 XP';
+                break;
+            }
+
+            // Apply teacher-mode class if teacher
+            if (item.setup === 'teacher') {
+              iDoc.body.classList.add('teacher-mode');
+            } else {
+              iDoc.body.classList.remove('teacher-mode');
+            }
+          }
+        }, 500);
+      }
+      // For login/register, just show the page as-is
+      if (item.page === 'registerPage') {
+        setTimeout(() => {
+          if(iWin.showPage) iWin.showPage('registerPage');
+        }, 300);
+      }
+    } catch(e) {
+      console.warn('Could not control iframe for', item.label, e);
+    }
+  });
+
+  frame.appendChild(iframe);
+  wrapper.appendChild(label);
+  wrapper.appendChild(frame);
+  container.appendChild(wrapper);
+}
+
+// Build student screens
+const studentContainer = document.getElementById('studentScreens');
+studentPages.forEach(p => createScreenCard(p, studentContainer));
+
+// Build teacher screens
+const teacherContainer = document.getElementById('teacherScreens');
+teacherPages.forEach(p => createScreenCard(p, teacherContainer));
+</script>
+</body>
+</html>
